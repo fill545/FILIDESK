@@ -1,0 +1,100 @@
+name: FILIDESK Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "release-version.txt"
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Versione dal tag
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $version = (Get-Content release-version.txt -Raw).Trim()
+          }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Prepara icona e dipendenze NuGet
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("windows/app.ico",
+            [Convert]::FromBase64String((Get-Content windows/app.ico.b64 -Raw)))
+          New-Item -ItemType Directory -Force windows/lib | Out-Null
+          function Get-NuGet($Id, $Version) {
+            $zip = "$Id.$Version.zip"
+            Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$Id/$Version/$Id.$Version.nupkg" -OutFile $zip
+            Expand-Archive $zip -DestinationPath "nuget/$Id" -Force
+          }
+          Get-NuGet "microsoft.web.webview2" "1.0.4402.50"
+          Get-NuGet "velopack" "1.2.0"
+          Get-NuGet "newtonsoft.json" "13.0.4"
+          Copy-Item nuget/microsoft.web.webview2/lib/net462/Microsoft.Web.WebView2.Core.dll windows/lib/
+          Copy-Item nuget/microsoft.web.webview2/lib/net462/Microsoft.Web.WebView2.WinForms.dll windows/lib/
+          Copy-Item nuget/microsoft.web.webview2/runtimes/win-x64/native/WebView2Loader.dll windows/lib/
+          Copy-Item nuget/velopack/lib/net472/Velopack.dll windows/lib/
+          Copy-Item nuget/newtonsoft.json/lib/net45/Newtonsoft.Json.dll windows/lib/
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Compila FILIDESK
+        shell: pwsh
+        run: |
+          msbuild windows/FILIDESK.csproj /p:Configuration=Release /p:Platform=x64 /restore
+          New-Item -ItemType Directory -Force publish | Out-Null
+          Copy-Item windows/bin/Release/FILIDESK.exe publish/
+          Copy-Item windows/lib/Microsoft.Web.WebView2.Core.dll publish/
+          Copy-Item windows/lib/Microsoft.Web.WebView2.WinForms.dll publish/
+          Copy-Item windows/lib/WebView2Loader.dll publish/
+          Copy-Item windows/lib/Velopack.dll publish/
+          Copy-Item windows/lib/Newtonsoft.Json.dll publish/
+
+      - name: Setup .NET per Velopack CLI
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Installa Velopack CLI
+        run: dotnet tool install -g vpk --version 1.2.0
+
+      - name: Scarica release precedente per delta
+        shell: pwsh
+        continue-on-error: true
+        run: vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ github.token }}"
+
+      - name: Crea pacchetto Velopack
+        shell: pwsh
+        run: >
+          vpk pack
+          --packId FILIDESK
+          --packVersion $env:VERSION
+          --packDir publish
+          --mainExe FILIDESK.exe
+          --packTitle FILIDESK
+          --icon windows/app.ico
+
+      - name: Pubblica GitHub Release
+        shell: pwsh
+        run: >
+          vpk upload github
+          --repoUrl "https://github.com/${{ github.repository }}"
+          --token "${{ github.token }}"
+          --publish
+          --releaseName "FILIDESK $env:VERSION"
+          --tag "v$env:VERSION"
