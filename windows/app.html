@@ -52,9 +52,9 @@
   .session-brand .name span{color:#0f62fe}
   .stats{color:#5b6b7f;background:#f2f5f9;border:1px solid #e1e8f0;border-radius:999px;padding:9px 15px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sp{flex:1}
-  .pad-state{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid #dfe6ee;background:#f8fafc;color:#12325e;display:grid;place-items:center;flex:none}
-  .pad-state svg{width:27px;height:20px}
-  .pad-state .dot{position:absolute;top:7px;right:7px;width:9px;height:9px}
+  .device-state{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid #dfe6ee;background:#f8fafc;color:#12325e;display:grid;place-items:center;flex:none}
+  .device-state svg{width:27px;height:20px}
+  .device-state .dot{position:absolute;top:7px;right:7px;width:9px;height:9px}
   .iconbtn{width:46px;height:46px;border-radius:14px;border:1px solid #d5dee9;background:#fff;color:#12325e;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s;flex:none}
   .iconbtn:hover{background:#eef4ff;border-color:#b9d2ff;color:#0f62fe}
   .iconbtn.danger{width:auto;height:46px;padding:0 18px;border-radius:14px;background:#d92d20;border-color:#d92d20;color:#fff;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;letter-spacing:.12em}
@@ -136,7 +136,11 @@
     </div>
     <span class="stats" id="stats"></span>
     <span class="sp"></span>
-    <span class="pad-state" aria-label="Controller">
+    <span class="device-state" aria-label="Tastiera e mouse" title="Tastiera e mouse">
+      <svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="2" y="10" width="38" height="24" rx="4"/><path d="M8 17h4M16 17h4M24 17h4M32 17h3M8 24h4M16 24h12M32 24h3M12 30h18"/><rect x="46" y="6" width="15" height="32" rx="7.5"/><path d="M53.5 13v6"/></svg>
+      <span class="dot" id="sessionInputDot"></span>
+    </span>
+    <span class="device-state" aria-label="Controller" title="Controller">
       <svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h28a10 10 0 0 1 9.6 7.2l3.4 13A7 7 0 0 1 47.4 36l-8-7H24.6l-8 7A7 7 0 0 1 5 28.2l3.4-13A10 10 0 0 1 18 8Z"/><path d="M17 17v10M12 22h10"/><circle cx="43" cy="18" r="2" fill="currentColor"/><circle cx="49" cy="24" r="2" fill="currentColor"/></svg>
       <span class="dot" id="sessionPadDot"></span>
     </span>
@@ -608,8 +612,9 @@ async function updateStats(){
       mbps = " · " + (((bytes-lastBytes)*8)/((now-lastStatsAt)/1000)/1e6).toFixed(1).replace(".",",") + " Mbps";
     }
     lastBytes = bytes; lastStatsAt = now;
-    if (w) $("stats").textContent = w + "×" + h + " · " + fps + mbps +
-      (role === "guest" && Date.now() - inputOkAt < 4000 ? " · input ok" : "");
+    if (w) $("stats").textContent = w + "×" + h + " · " + fps + mbps;
+    $("sessionInputDot").className = "dot" +
+      (role === "guest" && Date.now() - inputOkAt < 4000 ? " on" : "");
   }catch(e){}
 }
 

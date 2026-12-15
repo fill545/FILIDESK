@@ -35,11 +35,12 @@ internal static class UpdateService
             if (update == null)
             {
                 FiliLog.Write("[UPDATE] Nessun aggiornamento disponibile");
-                MessageBox.Show(owner,
-                    "FILIDESK è aggiornata.",
-                    "FILIDESK",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                using (UpdateDialog dialog = new UpdateDialog(
+                    System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3)))
+                {
+                    dialog.ShowUpdated();
+                    dialog.ShowDialog(owner);
+                }
                 return;
             }
 
@@ -104,75 +105,178 @@ internal sealed class UpdateDialog : Form
 
     private readonly Label title;
     private readonly Label message;
+    private readonly Label versionPill;
     private readonly Button updateButton;
     private readonly Button laterButton;
-    private readonly ProgressBar progress;
+    private readonly Panel progressTrack;
+    private readonly Panel progressFill;
+    private Point dragOffset;
+    private bool dragging;
+
+    private static readonly Color Navy = Color.FromArgb(11, 18, 32);
+    private static readonly Color Blue = Color.FromArgb(15, 98, 254);
+    private static readonly Color BlueDark = Color.FromArgb(11, 83, 214);
+    private static readonly Color Grey = Color.FromArgb(91, 107, 127);
+    private static readonly Color Light = Color.FromArgb(242, 245, 249);
+    private static readonly Color Border = Color.FromArgb(225, 232, 240);
 
     public UpdateDialog(string version)
     {
         Text = "FILIDESK";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(420, 210);
+        ClientSize = new Size(440, 300);
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10F);
+        Region = RoundedRegion(ClientRectangle, 22);
+
+        Panel header = new Panel { Bounds = new Rectangle(0, 0, 440, 74), BackColor = Color.White };
+        header.Paint += delegate(object sender, PaintEventArgs e)
+        {
+            using (Pen pen = new Pen(Border))
+                e.Graphics.DrawLine(pen, 0, 73, 440, 73);
+            using (SolidBrush navy = new SolidBrush(Navy))
+            using (System.Drawing.Drawing2D.GraphicsPath mark = RoundedPath(new Rectangle(28, 19, 36, 36), 10))
+                e.Graphics.FillPath(navy, mark);
+            using (Font f = new Font("Segoe UI", 17F, FontStyle.Bold))
+            using (SolidBrush white = new SolidBrush(Color.White))
+                e.Graphics.DrawString("F", f, white, 37, 23);
+            using (SolidBrush blue = new SolidBrush(Blue))
+                e.Graphics.FillEllipse(blue, 54, 45, 6, 6);
+            using (Font brand = new Font("Segoe UI", 13F, FontStyle.Bold))
+            {
+                e.Graphics.DrawString("FILI", brand, new SolidBrush(Navy), 76, 27);
+                e.Graphics.DrawString("DESK", brand, new SolidBrush(Blue), 118, 27);
+            }
+        };
+        header.MouseDown += StartDrag;
+        header.MouseMove += DragMove;
+        header.MouseUp += delegate { dragging = false; };
+
+        versionPill = new Label
+        {
+            Text = "v" + version,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            ForeColor = Blue,
+            BackColor = Color.FromArgb(238, 244, 255),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Bounds = new Rectangle(344, 23, 68, 28)
+        };
+        versionPill.Region = RoundedRegion(new Rectangle(0, 0, 68, 28), 14);
 
         title = new Label
         {
             Text = "Nuova versione " + version,
-            Font = new Font("Segoe UI", 17F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(11, 18, 32),
+            Font = new Font("Segoe UI", 20F, FontStyle.Bold),
+            ForeColor = Navy,
             AutoSize = false,
-            Bounds = new Rectangle(28, 24, 364, 36)
+            Bounds = new Rectangle(28, 96, 384, 40)
         };
         message = new Label
         {
-            Text = "È disponibile un aggiornamento di FILIDESK.",
-            ForeColor = Color.FromArgb(71, 85, 105),
+            Text = "È disponibile un aggiornamento di FILIDESK.\nScaricalo ora: al termine l'app si riavvia da sola.",
+            ForeColor = Grey,
+            Font = new Font("Segoe UI", 10.5F),
             AutoSize = false,
-            Bounds = new Rectangle(28, 66, 364, 28)
+            Bounds = new Rectangle(28, 140, 384, 48)
         };
-        progress = new ProgressBar
+
+        progressTrack = new Panel
         {
-            Bounds = new Rectangle(28, 104, 364, 8),
-            Minimum = 0,
-            Maximum = 100,
+            Bounds = new Rectangle(28, 198, 384, 10),
+            BackColor = Light,
             Visible = false
         };
-        updateButton = new Button
+        progressTrack.Region = RoundedRegion(new Rectangle(0, 0, 384, 10), 5);
+        progressFill = new Panel
         {
-            Text = "Aggiorna ora",
-            Bounds = new Rectangle(236, 142, 156, 42),
-            BackColor = Color.FromArgb(15, 98, 254),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat
+            Bounds = new Rectangle(0, 0, 0, 10),
+            BackColor = Blue
         };
+        progressTrack.Controls.Add(progressFill);
+
+        laterButton = MakeButton("Più tardi", new Rectangle(150, 228, 118, 46), Light, Navy, Border);
+        laterButton.DialogResult = DialogResult.Cancel;
+        updateButton = MakeButton("Aggiorna ora", new Rectangle(280, 228, 132, 46), Blue, Color.White, Blue);
+        updateButton.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         updateButton.Click += delegate
         {
             if (UpdateClicked != null) UpdateClicked(this, EventArgs.Empty);
         };
-        updateButton.FlatAppearance.BorderSize = 0;
-        laterButton = new Button
-        {
-            Text = "Più tardi",
-            Bounds = new Rectangle(112, 142, 112, 42),
-            BackColor = Color.FromArgb(241, 245, 249),
-            ForeColor = Color.FromArgb(11, 18, 32),
-            FlatStyle = FlatStyle.Flat,
-            DialogResult = DialogResult.Cancel
-        };
-        laterButton.FlatAppearance.BorderSize = 0;
+        updateButton.MouseEnter += delegate { updateButton.BackColor = BlueDark; };
+        updateButton.MouseLeave += delegate { updateButton.BackColor = Blue; };
+        laterButton.MouseEnter += delegate { laterButton.BackColor = Color.FromArgb(238, 244, 255); };
+        laterButton.MouseLeave += delegate { laterButton.BackColor = Light; };
 
+        Controls.Add(header);
+        Controls.Add(versionPill);
+        versionPill.BringToFront();
         Controls.Add(title);
         Controls.Add(message);
-        Controls.Add(progress);
-        Controls.Add(updateButton);
+        Controls.Add(progressTrack);
         Controls.Add(laterButton);
+        Controls.Add(updateButton);
         AcceptButton = updateButton;
         CancelButton = laterButton;
+    }
+
+    private Button MakeButton(string text, Rectangle bounds, Color back, Color fore, Color border)
+    {
+        Button button = new Button
+        {
+            Text = text,
+            Bounds = bounds,
+            BackColor = back,
+            ForeColor = fore,
+            FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand
+        };
+        button.FlatAppearance.BorderColor = border;
+        button.FlatAppearance.BorderSize = 1;
+        button.Region = RoundedRegion(new Rectangle(0, 0, bounds.Width, bounds.Height), 14);
+        return button;
+    }
+
+    private void StartDrag(object sender, MouseEventArgs e)
+    {
+        dragging = true;
+        dragOffset = e.Location;
+    }
+
+    private void DragMove(object sender, MouseEventArgs e)
+    {
+        if (!dragging) return;
+        Point screen = PointToScreen(e.Location);
+        Location = new Point(screen.X - dragOffset.X, screen.Y - dragOffset.Y);
+    }
+
+    private static System.Drawing.Drawing2D.GraphicsPath RoundedPath(Rectangle rect, int radius)
+    {
+        System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath();
+        int d = radius * 2;
+        path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+        path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+        path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    private static Region RoundedRegion(Rectangle rect, int radius)
+    {
+        using (System.Drawing.Drawing2D.GraphicsPath path = RoundedPath(rect, radius))
+            return new Region(path);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        using (Pen pen = new Pen(Border))
+        using (System.Drawing.Drawing2D.GraphicsPath path = RoundedPath(new Rectangle(0, 0, Width - 1, Height - 1), 22))
+            e.Graphics.DrawPath(pen, path);
     }
 
     public void SetDownloading(int percent)
@@ -180,19 +284,28 @@ internal sealed class UpdateDialog : Form
         if (percent < 0) percent = 0;
         if (percent > 100) percent = 100;
         title.Text = "Download aggiornamento";
-        message.Text = percent + "%";
-        progress.Value = percent;
-        progress.Visible = true;
+        message.Text = "Scaricamento in corso: " + percent + "%";
+        progressFill.Width = 384 * percent / 100;
+        progressTrack.Visible = true;
         updateButton.Visible = false;
         laterButton.Visible = false;
         ControlBox = false;
+    }
+
+    public void ShowUpdated()
+    {
+        title.Text = "FILIDESK è aggiornata";
+        message.Text = "Hai già l'ultima versione disponibile.";
+        laterButton.Visible = false;
+        updateButton.Text = "OK";
+        updateButton.DialogResult = DialogResult.OK;
     }
 
     public void SetInstalling()
     {
         title.Text = "Installazione aggiornamento";
         message.Text = "FILIDESK si riavvierà automaticamente.";
-        progress.Style = ProgressBarStyle.Marquee;
-        progress.Visible = true;
+        progressFill.Width = 384;
+        progressTrack.Visible = true;
     }
 }
