@@ -555,11 +555,13 @@ function closeSession(message){
   try{ call && call.close(); }catch(e){}
   try{ inputConn && inputConn.close(); }catch(e){}
   try{ conn && conn.close(); }catch(e){}
-  try{ peer && peer.destroy(); }catch(e){}
+  const keepHostPeer = peer && peer === hostPeer;
+  try{ if (peer && !keepHostPeer) peer.destroy(); }catch(e){}
   if (localStream) localStream.getTracks().forEach(t => t.stop());
   stopNativeAudio();
   call = conn = inputConn = peer = localStream = pendingConn = null;
-  role = null; hostPeer = null;
+  role = null;
+  if (!keepHostPeer) hostPeer = null;
   $("remote").srcObject = null;
   $("session").classList.remove("open");
   $("hostPage").classList.remove("open");
@@ -573,7 +575,18 @@ function closeSession(message){
   renderPerms();
   pingHelper();
   closingSession = false;
-  startHost();
+  if (keepHostPeer && hostPeer && !hostPeer.destroyed){
+    hostState(hostPeer.disconnected ? "wait" : "on");
+    if (myCode){
+      $("myCode").textContent = fmtCode(myCode);
+      $("myCode").classList.remove("dim");
+      $("copyBtn").disabled = false;
+    }
+    if (hostPeer.disconnected){ try{ hostPeer.reconnect(); }catch(e){} }
+  } else {
+    hostPeer = null;
+    setTimeout(startHost, 1200);
+  }
 }
 async function updateStats(){
   const pc = call && call.peerConnection;
@@ -625,8 +638,7 @@ async function startHost(){
     hostRetry = setTimeout(startHost, 3000);
     return;
   }
-  hostStarting = false;
-  if (hostPeer || role) return;
+  if (hostPeer || role){ hostStarting = false; return; }
   $("myCode").textContent = fmtCode(myCode);
   $("myCode").classList.remove("dim");
   $("copyBtn").disabled = false;
@@ -634,6 +646,7 @@ async function startHost(){
   flog("Registrazione codice host finale " + myCode.slice(6) + " sul servizio connessioni");
   const hp = new Peer(PREFIX + myCode, {debug:0});
   hostPeer = hp;
+  hostStarting = false;
   hp.on("open", () => {
     flog("Host registrato e raggiungibile, codice finale " + myCode.slice(6));
     if (hostPeer !== hp) return;
@@ -781,11 +794,11 @@ $("joinBtn").onclick = () => {
   const code = $("codeIn").value.replace(/\D/g,"");
   if (code.length !== 9){ joinError(); return; }
   flog("Tentativo connessione al codice finale " + code.slice(6));
-  stopHost();
   role = "guest";
   $("joinBtn").disabled = true;
   $("codeIn").classList.remove("error");
-  peer = new Peer({debug:0});
+  peer = (hostPeer && !hostPeer.destroyed) ? hostPeer : new Peer({debug:0});
+  if (peer === hostPeer) flog("Uso connessione gia registrata per entrare come guest");
   clearTimeout(joinTimer);
   joinTimer = setTimeout(() => {
     if (role === "guest" && !$("session").classList.contains("open")){
@@ -794,13 +807,18 @@ $("joinBtn").onclick = () => {
       joinError();
     }
   }, 90000);
-  peer.on("open", () => {
+  let guestRequestSent = false;
+  const sendGuestRequest = () => {
+    if (guestRequestSent || role !== "guest") return;
+    guestRequestSent = true;
     flog("Guest registrato sul servizio connessioni: invio richiesta all host");
     conn = peer.connect(PREFIX + code, {reliable:true, metadata:{kind:"control"}});
     wireData();
     conn.on("open", () => { flog("Canale dati guest aperto: in attesa di accettazione"); sendPresence(true); });
     conn.on("error", e => flog("ERRORE canale dati guest: " + errText(e)));
-  });
+  };
+  if (peer.open) sendGuestRequest();
+  else peer.on("open", sendGuestRequest);
   peer.on("call", c => {
     flog("Chiamata video ricevuta dal guest");
     call = c;
@@ -824,11 +842,13 @@ $("joinBtn").onclick = () => {
     call.on("error", e => { flog("ERRORE chiamata guest: " + errText(e)); closeSession(); });
   });
   peer.on("error", e => {
+    if (role !== "guest") return;
     flog("ERRORE guest: " + errText(e));
     closeSession();
     joinError();
   });
-  peer.on("disconnected", () => { flog("Guest scollegato dal servizio connessioni: riconnessione"); try{peer.reconnect();}catch(e){ flog("ERRORE riconnessione guest: " + errText(e)); } });
+  if (peer !== hostPeer)
+    peer.on("disconnected", () => { flog("Guest scollegato dal servizio connessioni: riconnessione"); try{peer.reconnect();}catch(e){ flog("ERRORE riconnessione guest: " + errText(e)); } });
 };
 
 function watchCallIce(mediaCall){
@@ -907,7 +927,13 @@ function wireData(){
     }
     handleHostData(d);
   });
-  conn.on("close", () => { if (role) closeSession(); });
+  conn.on("close", () => {
+    if (!role) return;
+    const wasOpen = $("session").classList.contains("open") || $("hostPage").classList.contains("open");
+    flog("Canale dati chiuso" + (wasOpen ? "" : " prima dell accettazione"));
+    closeSession();
+    if (!wasOpen) joinError();
+  });
   conn.on("error", e => { if (role && (!e || e.type !== "not-open-yet")) closeSession(); });
 }
 function send(d){ try{ if (conn && conn.open) conn.send(d); }catch(e){} }
