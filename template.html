@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FILIDESK</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#fff;color:#0b1220;overflow:hidden}
+  button,input{font:inherit}
+  button{cursor:pointer}
+  #home{display:grid;grid-template-columns:1fr 1fr;height:100vh}
+  .brand{position:fixed;top:26px;left:30px;display:flex;align-items:center;gap:12px;z-index:5}
+  .brand .mark{width:36px;height:36px;border-radius:10px;background:#0b1220;display:grid;place-items:center}
+  .brand .mark svg{width:20px;height:20px}
+  .brand .name{font-size:17px;font-weight:800;letter-spacing:.2em;color:#0b1220}
+  .brand .name span{color:#0f62fe}
+  .panel{display:grid;place-items:center;padding:40px}
+  .panel.right{background:#f2f5f9;border-left:1px solid #e1e8f0}
+  .box{width:min(430px,100%);text-align:center}
+  .label{font-size:14px;font-weight:800;letter-spacing:.22em;color:#5b6b7f;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:34px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#c3cedb;flex:none}
+  .dot.on{background:#12b76a}
+  .dot.wait{background:#f79009}
+  .dot.err{background:#d92d20}
+  .code{font-family:Consolas,"SF Mono",monospace;font-size:56px;font-weight:750;letter-spacing:.05em;line-height:1;color:#0b1220;white-space:nowrap}
+  .code.dim{color:#c3cedb}
+  .copy{margin-top:30px;width:52px;height:52px;border-radius:50%;border:1px solid #d5dee9;background:#fff;color:#12325e;display:inline-grid;place-items:center;transition:background .15s,color .15s,border-color .15s}
+  .copy:hover{background:#eef4ff;border-color:#b9d2ff;color:#0f62fe}
+  .copy:disabled{opacity:.35;cursor:default}
+  .copy svg{width:22px;height:22px}
+  .copy .check{display:none}
+  .copy.copied{background:#12b76a;border-color:#12b76a;color:#fff}
+  .copy.copied .dup{display:none}
+  .copy.copied .check{display:block}
+  input.codein{width:100%;font-family:Consolas,monospace;font-size:38px;font-weight:750;letter-spacing:.07em;text-align:center;padding:18px 12px;border:2px solid #d5dee9;border-radius:16px;outline:none;background:#fff;color:#0b1220;transition:border-color .15s}
+  input.codein::placeholder{color:#c3cedb}
+  input.codein:focus{border-color:#0f62fe}
+  input.codein.error{border-color:#d92d20;animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .connect{width:100%;margin-top:16px;border:0;background:#0f62fe;color:#fff;border-radius:16px;padding:19px;font-size:19px;font-weight:750;letter-spacing:.14em;transition:background .15s}
+  .connect:hover{background:#0b53d6}
+  .connect:disabled{opacity:.45;cursor:default}
+  #session{display:none;position:fixed;inset:0;background:#05080d;z-index:20}
+  #session.open{display:block}
+  .bar{height:56px;background:#0b1220;color:#e5edf7;display:flex;align-items:center;gap:14px;padding:0 16px}
+  .stats{color:#9fb2c8;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sp{flex:1}
+  .iconbtn{width:40px;height:40px;border-radius:11px;border:1px solid #263650;background:#111c2e;color:#e5edf7;display:grid;place-items:center}
+  .iconbtn:hover{background:#1a2942}
+  .iconbtn.danger{background:#d92d20;border-color:#d92d20;color:#fff}
+  .iconbtn svg{width:20px;height:20px}
+  #stage{position:absolute;inset:56px 0 0 0;display:grid;place-items:center}
+  #remote{width:100%;height:100%;object-fit:contain;background:#000;cursor:crosshair}
+
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .tile{position:relative;border:1px solid #dfe6ee;background:#f8fafc;border-radius:18px;padding:24px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:18px;color:#12325e}
+  .tile svg{width:64px;height:44px}
+  .tile .presence{position:absolute;top:14px;right:14px;width:11px;height:11px;border-radius:50%;background:#c3cedb}
+  .tile .presence.on{background:#12b76a}
+  .tile.off{opacity:.45}
+  .switch{width:52px;height:30px;border-radius:999px;border:0;background:#12b76a;position:relative;transition:background .15s;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:25px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+  .tile.off .switch{background:#c3cedb}
+  .tile.off .switch::after{left:3px}
+
+  #hostPage{display:none;position:fixed;inset:0;background:#f2f5f9;z-index:30;place-items:center;padding:20px}
+  #hostPage.open{display:grid}
+  .sheet{background:#fff;border:1px solid #dfe6ee;border-radius:22px;padding:34px;width:min(430px,100%)}
+  .terminate{display:none;width:100%;height:58px;margin-top:16px;border:0;border-radius:15px;background:#d92d20;color:#fff;font-size:16px;font-weight:800;letter-spacing:.14em;align-items:center;justify-content:center;gap:12px}
+  .terminate:hover{background:#b42318}
+  .terminate svg{width:22px;height:22px}
+  .avatar{width:68px;height:68px;border-radius:50%;background:#eef4ff;color:#0f62fe;display:grid;place-items:center;margin:0 auto 26px}
+  .avatar svg{width:34px;height:34px}
+  .actions{display:flex;gap:12px;margin-top:16px}
+  .accept{flex:1;height:58px;border:0;border-radius:15px;background:#12b76a;color:#fff;display:grid;place-items:center}
+  .accept:hover{background:#0e9f5d}
+  .reject{width:58px;height:58px;border:0;border-radius:15px;background:#fdecea;color:#d92d20;display:grid;place-items:center}
+  .reject:hover{background:#fadbd8}
+  .accept svg,.reject svg{width:26px;height:26px}
+  @media(max-width:760px){
+    #home{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+    .panel.right{border-left:0;border-top:1px solid #e1e8f0}
+    .code{font-size:42px}
+    input.codein{font-size:30px}
+    .stats{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="brand">
+  <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h11v3.4H10.6v3.1h6.2v3.4h-6.2V20H7V4Z" fill="#fff"/><circle cx="18.6" cy="18.4" r="1.9" fill="#0f62fe"/></svg></div>
+  <div class="name">FILI<span>DESK</span></div>
+</div>
+<main id="home">
+  <section class="panel">
+    <div class="box">
+      <div class="label"><span class="dot wait" id="hostDot"></span>QUESTO COMPUTER</div>
+      <div class="code dim" id="myCode">--- --- ---</div>
+      <button class="copy" id="copyBtn" disabled aria-label="Copia codice">
+        <svg class="dup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+      </button>
+    </div>
+  </section>
+  <section class="panel right">
+    <div class="box">
+      <div class="label">CONNETTI A UN COMPUTER</div>
+      <input class="codein" id="codeIn" inputmode="numeric" autocomplete="off" placeholder="000 000 000" maxlength="11">
+      <button class="connect" id="joinBtn">CONNETTI</button>
+    </div>
+  </section>
+</main>
+
+<section id="session">
+  <div class="bar">
+    <span class="stats" id="stats"></span>
+    <span class="sp"></span>
+    <span class="dot" id="sessionPadDot"></span>
+    <button class="iconbtn" id="fsBtn" aria-label="Schermo intero">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="iconbtn danger" id="endBtn" aria-label="Disconnetti">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div id="stage">
+    <video id="remote" autoplay playsinline></video>
+  </div>
+</section>
+
+<section id="hostPage">
+  <div class="sheet">
+    <div class="avatar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg>
+    </div>
+    <div class="tiles">
+        <div class="tile" data-tile="mk">
+          <span class="presence" data-presence="mk"></span>
+          <svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="2" y="10" width="38" height="24" rx="4"/><path d="M8 17h4M16 17h4M24 17h4M32 17h3M8 24h4M16 24h12M32 24h3M12 30h18"/><rect x="46" y="6" width="15" height="32" rx="7.5"/><path d="M53.5 13v6"/></svg>
+          <button class="switch" data-perm="mk" aria-label="Tastiera e mouse"></button>
+        </div>
+        <div class="tile" data-tile="pad">
+          <span class="presence" data-presence="pad"></span>
+          <svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h28a10 10 0 0 1 9.6 7.2l3.4 13A7 7 0 0 1 47.4 36l-8-7H24.6l-8 7A7 7 0 0 1 5 28.2l3.4-13A10 10 0 0 1 18 8Z"/><path d="M17 17v10M12 22h10"/><circle cx="43" cy="18" r="1.6" fill="currentColor"/><circle cx="49" cy="24" r="1.6" fill="currentColor"/></svg>
+          <button class="switch" data-perm="pad" aria-label="Controller"></button>
+        </div>
+      </div>
+    <div class="actions" id="pendingActions">
+      <button class="reject" id="rejectBtn" aria-label="Rifiuta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="accept" id="acceptBtn" aria-label="Accetta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+      </button>
+    </div>
+    <button class="terminate" id="endHostBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
+      TERMINA SESSIONE
+    </button>
+  </div>
+</section>
+
+<script>__PEERJS__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PREFIX = "filidesk-v1-";
+const HELPER = "http://127.0.0.1:47831";
+const MAX_BITRATE = 40000000;
+
+let role = null;              // "host" | "guest"
+let peer = null;
+let hostPeer = null;
+let hostRetry = null;
+let conn = null;              // data channel
+let call = null;              // media
+let localStream = null;
+let pendingConn = null;
+let myCode = "";
+let helperOk = false;
+let statsTimer = null, padTimer = null, lastBytes = 0, lastStatsAt = 0;
+let stallSeconds = 0, lastKeyframeAt = 0;
+let inputOkAt = 0, lastInputAckAt = 0;
+let lastPadSent = "", lastPadAt = 0;
+let allowMK = true, allowPad = true;
+let guestPresence = {mk:false, pad:false};
+let lastPresenceSent = "";
+let inputConn = null;
+let closingSession = false;
+let joinTimer = null, pendingTimer = null;
+let audioCtx = null, audioNode = null, audioDest = null;
+let audioReadyResolve = null;
+let codeReadyResolve = null;
+let persistentCode = "";
+let hostStarting = false;
+
+function withTimeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise(resolve => setTimeout(() => resolve(null), ms))
+  ]);
+}
+function fmtCode(d){ return d.replace(/(\d{3})(\d{3})(\d{3})/,"$1 $2 $3"); }
+function newCode(){
+  let d = "";
+  const a = new Uint32Array(3); crypto.getRandomValues(a);
+  for (const n of a) d += String(n % 1000).padStart(3,"0");
+  return d;
+}
+async function getPersistentCode(){
+  if (persistentCode) return persistentCode;
+  if (NATIVE){
+    const code = await new Promise(resolve => {
+      codeReadyResolve = resolve;
+      try{ window.chrome.webview.postMessage("CODE_REQUEST"); }catch(e){}
+      setTimeout(() => {
+        if (codeReadyResolve === resolve){ codeReadyResolve = null; resolve(""); }
+      }, 1500);
+    });
+    if (code){
+      flog("Codice PC ricevuto dal sistema, finale " + code.slice(6));
+      persistentCode = code;
+      try{ localStorage.setItem("filidesk-code", code); }catch(e){}
+      return code;
+    }
+  }
+  try{
+    const saved = (localStorage.getItem("filidesk-code") || "").replace(/\D/g,"");
+    if (saved.length === 9){ persistentCode = saved; return saved; }
+  }catch(e){}
+  flog("Codice PC non ricevuto dal sistema: uso codice salvato/generato localmente");
+  persistentCode = newCode();
+  try{ localStorage.setItem("filidesk-code", persistentCode); }catch(e){}
+  return persistentCode;
+}
+function hostState(state){ $("hostDot").className = "dot" + (state ? " " + state : ""); }
+function joinError(){
+  const input = $("codeIn");
+  input.classList.remove("error");
+  void input.offsetWidth;
+  input.classList.add("error");
+  $("joinBtn").disabled = false;
+}
+function renderPerms(){
+  document.querySelectorAll("[data-tile]").forEach(el => {
+    const on = el.dataset.tile === "mk" ? allowMK : allowPad;
+    el.classList.toggle("off", !on);
+  });
+  document.querySelectorAll("[data-presence]").forEach(el => {
+    el.classList.toggle("on", !!guestPresence[el.dataset.presence]);
+  });
+}
+document.querySelectorAll("[data-perm]").forEach(btn => {
+  btn.onclick = () => {
+    if (btn.dataset.perm === "mk"){
+      allowMK = !allowMK;
+      if (!allowMK) toHelper("R");
+    } else {
+      allowPad = !allowPad;
+      if (!allowPad) toHelper("P,0,0,0,0,0,0,0");
+    }
+    renderPerms();
+  };
+});
+
+/* ---------- helper locale (mouse / tastiera / controller virtuale) ---------- */
+const NATIVE = !!(window.chrome && window.chrome.webview && window.chrome.webview.postMessage);
+function flog(message){
+  try{
+    const line = "[JS] " + message;
+    if (NATIVE) window.chrome.webview.postMessage("LOG:" + line);
+    console.log(line);
+  }catch(e){}
+}
+function errText(e){
+  if (!e) return "errore sconosciuto";
+  return (e.type ? e.type + " " : "") + (e.message || e.name || String(e));
+}
+window.addEventListener("error", e => flog("ERRORE finestra: " + errText(e.error || e.message)));
+window.addEventListener("unhandledrejection", e => flog("ERRORE promise: " + errText(e.reason)));
+async function pingHelper(){
+  if (NATIVE){ helperOk = true; return true; }
+  try{
+    const c = new AbortController(); setTimeout(()=>c.abort(), 900);
+    const r = await fetch(HELPER + "/ping", {signal:c.signal, cache:"no-store"});
+    helperOk = r.ok;
+  }catch(e){ helperOk = false; }
+  return helperOk;
+}
+let helperBusy = false, helperQueue = [];
+function toHelper(line){
+  if (NATIVE){ window.chrome.webview.postMessage(line); return; }
+  if (!helperOk) return;
+  if (line[0] === "M" || line[0] === "P"){
+    helperQueue = helperQueue.filter(x => x[0] !== line[0]);
+  }
+  helperQueue.push(line);
+  pumpHelper();
+}
+async function pumpHelper(){
+  if (helperBusy) return;
+  helperBusy = true;
+  while (helperQueue.length){
+    const line = helperQueue.shift();
+    try{
+      await fetch(HELPER + "/input", {method:"POST", headers:{"Content-Type":"text/plain"}, body:line, keepalive:true});
+    }catch(e){ helperOk = false; pingHelper(); break; }
+  }
+  helperBusy = false;
+}
+
+/* ---------- qualità video: 1080p60, priorità alla fluidità, tetto 40 Mbps ---------- */
+async function tuneSender(pc){
+  if (!pc) return;
+  for (const sender of pc.getSenders()){
+    if (!sender.track) continue;
+    try{
+      const p = sender.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      if (sender.track.kind === "video"){
+        p.encodings[0].maxBitrate = MAX_BITRATE;
+        p.encodings[0].minBitrate = 2500000;
+        p.encodings[0].maxFramerate = 60;
+        p.encodings[0].scaleResolutionDownBy = 1;
+        p.degradationPreference = "maintain-framerate";
+      } else if (sender.track.kind === "audio"){
+        p.encodings[0].maxBitrate = 192000;
+      } else continue;
+      p.encodings[0].priority = "high";
+      p.encodings[0].networkPriority = "high";
+      await sender.setParameters(p);
+    }catch(e){}
+  }
+}
+/* ---------- audio host senza Discord ----------
+   Nell'app Windows l'audio di sistema viene catturato nativamente
+   escludendo l'intero albero dei processi Discord: voci, clip e
+   suoni Discord non entrano nella sessione. Qui arrivano solo
+   campioni PCM gia' ripuliti, da mettere nella traccia WebRTC. */
+const PCM_WORKLET = `
+class FiliDeskPcmPlayer extends AudioWorkletProcessor {
+  constructor(){
+    super();
+    this.ring = new Float32Array(48000 * 2);
+    this.read = 0;
+    this.write = 0;
+    this.available = 0;
+    this.port.onmessage = e => {
+      const data = e.data;
+      if (!data || !data.length) return;
+      if (this.available + data.length > this.ring.length){
+        const drop = this.available + data.length - this.ring.length;
+        this.read = (this.read + drop) % this.ring.length;
+        this.available -= drop;
+      }
+      for (let i=0;i<data.length;i++){
+        this.ring[this.write] = data[i];
+        this.write = (this.write + 1) % this.ring.length;
+      }
+      this.available += data.length;
+    };
+  }
+  process(inputs, outputs){
+    const out = outputs[0];
+    const frames = out[0].length;
+    const bufferedFrames = this.available / 2;
+    if (bufferedFrames > sampleRate * 0.25){
+      const drop = Math.floor((bufferedFrames - sampleRate * 0.08) * 2);
+      this.read = (this.read + drop) % this.ring.length;
+      this.available -= drop;
+    }
+    for (let i=0;i<frames;i++){
+      let l = 0, r = 0;
+      if (this.available >= 2){
+        l = this.ring[this.read];
+        r = this.ring[(this.read + 1) % this.ring.length];
+        this.read = (this.read + 2) % this.ring.length;
+        this.available -= 2;
+      }
+      out[0][i] = l;
+      if (out[1]) out[1][i] = r;
+    }
+    return true;
+  }
+}
+registerProcessor("filidesk-pcm", FiliDeskPcmPlayer);
+`;
+function handleNativeAudioMessage(data){
+  if (typeof data !== "string") return;
+  if (data.startsWith("CODE:")){
+    const code = data.slice(5).replace(/\D/g,"").slice(0,9);
+    if (code.length === 9 && codeReadyResolve){
+      codeReadyResolve(code);
+      codeReadyResolve = null;
+    }
+    return;
+  }
+  if (data === "AUDIO_OK"){
+    if (audioReadyResolve){ audioReadyResolve(true); audioReadyResolve = null; }
+    return;
+  }
+  if (data === "AUDIO_ERR"){
+    if (audioReadyResolve){ audioReadyResolve(false); audioReadyResolve = null; }
+    return;
+  }
+  if (!data.startsWith("PCM:") || !audioNode) return;
+  try{
+    const bin = atob(data.slice(4));
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length/2));
+    const floats = new Float32Array(pcm.length);
+    for (let i=0;i<pcm.length;i++) floats[i] = pcm[i] / 32768;
+    audioNode.port.postMessage(floats, [floats.buffer]);
+  }catch(e){}
+}
+if (NATIVE && window.chrome.webview.addEventListener){
+  window.chrome.webview.addEventListener("message", e => handleNativeAudioMessage(e.data));
+}
+async function startNativeAudio(){
+  if (!NATIVE) return null;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC({sampleRate:48000, latencyHint:"interactive"});
+    const url = URL.createObjectURL(new Blob([PCM_WORKLET], {type:"application/javascript"}));
+    try{ await audioCtx.audioWorklet.addModule(url); }
+    finally{ URL.revokeObjectURL(url); }
+    audioNode = new AudioWorkletNode(audioCtx, "filidesk-pcm", {
+      numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2]
+    });
+    audioDest = audioCtx.createMediaStreamDestination();
+    audioNode.connect(audioDest);
+    await withTimeout(audioCtx.resume(), 700);
+    const ready = new Promise(resolve => {
+      audioReadyResolve = resolve;
+      setTimeout(() => {
+        if (audioReadyResolve === resolve){ audioReadyResolve = null; resolve(false); }
+      }, 1500);
+    });
+    window.chrome.webview.postMessage("AUDIO_START");
+    if (!await ready){ stopNativeAudio(); return null; }
+    const track = audioDest.stream.getAudioTracks()[0];
+    if (track) track.contentHint = "music";
+    return track || null;
+  }catch(e){
+    stopNativeAudio();
+    return null;
+  }
+}
+function stopNativeAudio(){
+  if (NATIVE){
+    try{ window.chrome.webview.postMessage("AUDIO_STOP"); }catch(e){}
+  }
+  try{ audioNode && audioNode.disconnect(); }catch(e){}
+  try{ audioCtx && audioCtx.close(); }catch(e){}
+  audioCtx = audioNode = audioDest = null;
+  audioReadyResolve = null;
+}
+function preferH264Sdp(sdp){
+  const lines = sdp.split(/\r\n/);
+  const h264 = [];
+  for (const line of lines){
+    const m = line.match(/^a=rtpmap:(\d+) H264\//i);
+    if (m) h264.push(m[1]);
+  }
+  if (!h264.length) return sdp;
+  return lines.map(line => {
+    if (!line.startsWith("m=video ")) return line;
+    const parts = line.split(" ");
+    const head = parts.slice(0,3);
+    const payloads = parts.slice(3);
+    const ordered = h264.filter(x => payloads.includes(x))
+      .concat(payloads.filter(x => !h264.includes(x)));
+    return head.concat(ordered).join(" ");
+  }).join("\r\n");
+}
+function tuneHostSdp(sdp){ return preferH264Sdp(tuneAudioSdp(sdp)); }
+function tuneAudioSdp(sdp){
+  const opus = sdp.match(/a=rtpmap:(\d+) opus\/48000/i);
+  if (!opus) return sdp;
+  const pt = opus[1];
+  const re = new RegExp("a=fmtp:" + pt + " ([^\r\n]*)");
+  return sdp.replace(re, (m, params) => {
+    let p = params.replace(/;?stereo=\d+/g,"").replace(/;?sprop-stereo=\d+/g,"")
+      .replace(/;?maxaveragebitrate=\d+/g,"");
+    return "a=fmtp:" + pt + " " + p + ";stereo=1;sprop-stereo=1;maxaveragebitrate=192000";
+  });
+}
+
+/* ---------- sessione ---------- */
+function showHostPage(inSession){
+  $("home").style.display = "none";
+  $("hostPage").classList.add("open");
+  $("pendingActions").style.display = inSession ? "none" : "flex";
+  $("endHostBtn").style.display = inSession ? "flex" : "none";
+  $("acceptBtn").disabled = false;
+  $("rejectBtn").disabled = false;
+}
+function openSession(asHost){
+  $("home").style.display = "none";
+  $("session").classList.add("open");
+  $("remote").style.display = asHost ? "none" : "block";
+  if (asHost){
+    $("session").classList.remove("open");
+    showHostPage(true);
+  }
+  $("fsBtn").style.display = asHost ? "none" : "";
+  $("stats").textContent = "";
+  lastBytes = 0; lastStatsAt = 0;
+  clearInterval(statsTimer);
+  statsTimer = setInterval(updateStats, 1000);
+}
+function closeSession(message){
+  if (closingSession) return;
+  closingSession = true;
+  clearInterval(statsTimer); clearInterval(padTimer);
+  clearTimeout(joinTimer); clearTimeout(pendingTimer);
+  joinTimer = pendingTimer = null;
+  if (role === "host" && NATIVE){
+    window.chrome.webview.postMessage("R");
+  } else if (role === "host" && helperOk){
+    fetch(HELPER + "/reset", {method:"POST", body:"", keepalive:true}).catch(()=>{});
+  }
+  try{ if (conn && conn.open) conn.send({t:"bye"}); }catch(e){}
+  try{ call && call.close(); }catch(e){}
+  try{ inputConn && inputConn.close(); }catch(e){}
+  try{ conn && conn.close(); }catch(e){}
+  try{ peer && peer.destroy(); }catch(e){}
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  stopNativeAudio();
+  call = conn = inputConn = peer = localStream = pendingConn = null;
+  role = null; hostPeer = null;
+  $("remote").srcObject = null;
+  $("session").classList.remove("open");
+  $("hostPage").classList.remove("open");
+  $("home").style.display = "";
+  $("myCode").textContent = "--- --- ---"; $("myCode").classList.add("dim");
+  $("copyBtn").disabled = true;
+  $("joinBtn").disabled = false;
+  $("codeIn").classList.remove("error");
+  allowMK = true; allowPad = true;
+  guestPresence = {mk:false, pad:false};
+  renderPerms();
+  pingHelper();
+  closingSession = false;
+  startHost();
+}
+async function updateStats(){
+  const pc = call && call.peerConnection;
+  if (!pc) return;
+  try{
+    const report = await pc.getStats();
+    let w=0,h=0,fps=0,bytes=0;
+    report.forEach(s=>{
+      if (s.type === "inbound-rtp" && s.kind === "video"){
+        w=s.frameWidth||0; h=s.frameHeight||0; fps=Math.round(s.framesPerSecond||0); bytes=s.bytesReceived||0;
+      }
+      if (s.type === "outbound-rtp" && s.kind === "video"){
+        w=s.frameWidth||0; h=s.frameHeight||0; fps=Math.round(s.framesPerSecond||0); bytes=s.bytesSent||0;
+      }
+    });
+    const now = performance.now();
+    if (role === "guest" && w && bytes === lastBytes && fps <= 1){
+      stallSeconds++;
+      if (stallSeconds >= 3 && now - lastKeyframeAt > 5000){
+        lastKeyframeAt = now;
+        send({t:"keyframe"});
+      }
+    } else {
+      stallSeconds = 0;
+    }
+    let mbps = "";
+    if (lastBytes && now > lastStatsAt){
+      mbps = " · " + (((bytes-lastBytes)*8)/((now-lastStatsAt)/1000)/1e6).toFixed(1).replace(".",",") + " Mbps";
+    }
+    lastBytes = bytes; lastStatsAt = now;
+    if (w) $("stats").textContent = w + "×" + h + " · " + fps + mbps +
+      (role === "guest" && Date.now() - inputOkAt < 4000 ? " · input ok" : "");
+  }catch(e){}
+}
+
+/* ---------- host: sempre disponibile ---------- */
+async function startHost(){
+  if (hostPeer || role || hostStarting) return;
+  hostStarting = true;
+  clearTimeout(hostRetry);
+  hostState("wait");
+  flog("Avvio disponibilita host");
+  try{
+    myCode = await getPersistentCode();
+  }catch(e){
+    flog("ERRORE codice host: " + errText(e));
+    hostStarting = false;
+    hostRetry = setTimeout(startHost, 3000);
+    return;
+  }
+  hostStarting = false;
+  if (hostPeer || role) return;
+  $("myCode").textContent = fmtCode(myCode);
+  $("myCode").classList.remove("dim");
+  $("copyBtn").disabled = false;
+  hostState("wait");
+  flog("Registrazione codice host finale " + myCode.slice(6) + " sul servizio connessioni");
+  const hp = new Peer(PREFIX + myCode, {debug:0});
+  hostPeer = hp;
+  hp.on("open", () => {
+    flog("Host registrato e raggiungibile, codice finale " + myCode.slice(6));
+    if (hostPeer !== hp) return;
+    $("myCode").textContent = fmtCode(myCode);
+    $("myCode").classList.remove("dim");
+    $("copyBtn").disabled = false;
+    hostState("on");
+  });
+  hp.on("connection", c => {
+    flog("Richiesta di connessione in arrivo");
+    if (c.metadata && c.metadata.kind === "input"){
+      if (inputConn){ try{c.close();}catch(e){} return; }
+      inputConn = c;
+      c.on("data", d => { if (role === "host") handleHostData(d); });
+      c.on("close", () => { if (inputConn === c) inputConn = null; });
+      return;
+    }
+    if (role || conn || pendingConn){ try{c.close();}catch(e){} return; }
+    pendingConn = c;
+    allowMK = true; allowPad = true;
+    guestPresence = {mk:false, pad:false};
+    renderPerms();
+    c.on("data", d => {
+      if (d && d.t === "presence"){
+        guestPresence = {mk:!!d.mk, pad:!!d.pad};
+        renderPerms();
+      }
+    });
+    c.on("close", () => {
+      if (pendingConn === c){
+        pendingConn = null;
+        clearTimeout(pendingTimer); pendingTimer = null;
+        $("hostPage").classList.remove("open");
+        $("home").style.display = "";
+      }
+    });
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => {
+      if (pendingConn === c) $("rejectBtn").click();
+    }, 90000);
+    showHostPage(false);
+  });
+  hp.on("error", e => {
+    flog("ERRORE host: " + errText(e));
+    if (hostPeer !== hp || role) return;
+    hostState("err");
+    try{ hp.destroy(); }catch(_){}
+    if (hostPeer === hp) hostPeer = null;
+    clearTimeout(hostRetry);
+    hostRetry = setTimeout(startHost, 3000);
+  });
+  hp.on("disconnected", () => { flog("Host scollegato dal servizio connessioni: riconnessione"); try{ hp.reconnect(); }catch(e){ flog("ERRORE riconnessione host: " + errText(e)); } });
+  hp.on("close", () => {
+    if (hostPeer === hp && !role){
+      hostPeer = null;
+      clearTimeout(hostRetry);
+      hostRetry = setTimeout(startHost, 1500);
+    }
+  });
+}
+function stopHost(){
+  clearTimeout(hostRetry);
+  if (hostPeer){
+    const hp = hostPeer;
+    hostPeer = null;
+    try{ hp.destroy(); }catch(e){}
+  }
+  $("myCode").textContent = "--- --- ---"; $("myCode").classList.add("dim");
+  $("copyBtn").disabled = true;
+}
+$("copyBtn").onclick = async () => {
+  try{ await navigator.clipboard.writeText(fmtCode(myCode)); }catch(e){}
+  $("copyBtn").classList.add("copied");
+  setTimeout(()=>$("copyBtn").classList.remove("copied"), 1400);
+};
+$("rejectBtn").onclick = () => {
+  clearTimeout(pendingTimer); pendingTimer = null;
+  $("hostPage").classList.remove("open");
+  $("home").style.display = "";
+  try{ pendingConn && pendingConn.send({t:"rejected"}); pendingConn && pendingConn.close(); }catch(e){}
+  try{ inputConn && inputConn.close(); }catch(e){}
+  pendingConn = null; inputConn = null;
+};
+$("acceptBtn").onclick = async () => {
+  $("acceptBtn").disabled = true;
+  $("rejectBtn").disabled = true;
+  clearTimeout(pendingTimer); pendingTimer = null;
+  conn = pendingConn; pendingConn = null;
+  if (!conn) return;
+  role = "host";
+  flog("Richiesta accettata dall host");
+  peer = hostPeer;
+  wireData();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    try{ conn.send({t:"rejected"}); }catch(_){}
+    closeSession();
+    return;
+  }
+  try{
+    localStream = await navigator.mediaDevices.getDisplayMedia({
+      video:{ width:{ideal:1920,max:1920}, height:{ideal:1080,max:1080},
+              frameRate:{min:30,ideal:60,max:60}, cursor:"always", displaySurface:"monitor" },
+      audio:false
+    });
+  }catch(e){
+    flog("ERRORE condivisione schermo: " + errText(e));
+    try{ conn.send({t:"rejected"}); }catch(_){}
+    closeSession();
+    return;
+  }
+  flog("Schermo host acquisito");
+  const track = localStream.getVideoTracks()[0];
+  if (!track){
+    try{ conn.send({t:"rejected"}); }catch(_){}
+    closeSession();
+    return;
+  }
+  if (track){
+    track.contentHint = "motion";
+    track.onended = () => closeSession();
+    try{ await withTimeout(track.applyConstraints({width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{min:30,ideal:60,max:60}}), 2000); }catch(e){}
+  }
+  const audioTrack = await withTimeout(startNativeAudio(), 2500);
+  if (audioTrack) localStream.addTrack(audioTrack);
+  await pingHelper();
+  send({t:"accepted", helper:helperOk});
+  call = peer.call(conn.peer, localStream, {sdpTransform:tuneHostSdp});
+  setTimeout(()=>tuneSender(call && call.peerConnection), 800);
+  setTimeout(()=>tuneSender(call && call.peerConnection), 2500);
+  watchCallIce(call);
+  call.on("close", () => closeSession());
+  call.on("error", e => { flog("ERRORE chiamata host: " + errText(e)); closeSession(); });
+  flog("Chiamata video host avviata");
+  openSession(true);
+  renderPerms();
+};
+
+/* ---------- guest ---------- */
+$("codeIn").addEventListener("input", e => {
+  const d = e.target.value.replace(/\D/g,"").slice(0,9);
+  e.target.value = d.replace(/(\d{3})(?=\d)/g,"$1 ");
+});
+$("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") $("joinBtn").click(); });
+$("joinBtn").onclick = () => {
+  const code = $("codeIn").value.replace(/\D/g,"");
+  if (code.length !== 9){ joinError(); return; }
+  flog("Tentativo connessione al codice finale " + code.slice(6));
+  stopHost();
+  role = "guest";
+  $("joinBtn").disabled = true;
+  $("codeIn").classList.remove("error");
+  peer = new Peer({debug:0});
+  clearTimeout(joinTimer);
+  joinTimer = setTimeout(() => {
+    if (role === "guest" && !$("session").classList.contains("open")){
+      flog("ERRORE timeout connessione guest dopo 90 secondi");
+      closeSession();
+      joinError();
+    }
+  }, 90000);
+  peer.on("open", () => {
+    flog("Guest registrato sul servizio connessioni: invio richiesta all host");
+    conn = peer.connect(PREFIX + code, {reliable:true, metadata:{kind:"control"}});
+    wireData();
+    conn.on("open", () => { flog("Canale dati guest aperto: in attesa di accettazione"); sendPresence(true); });
+    conn.on("error", e => flog("ERRORE canale dati guest: " + errText(e)));
+  });
+  peer.on("call", c => {
+    flog("Chiamata video ricevuta dal guest");
+    call = c;
+    call.answer(undefined, {sdpTransform:tuneAudioSdp});
+    watchCallIce(call);
+    call.on("stream", stream => {
+      flog("Stream video ricevuto dal guest");
+      clearTimeout(joinTimer); joinTimer = null;
+      const video = $("remote");
+      video.muted = false;
+      video.srcObject = stream;
+      const playPromise = video.play();
+      if (playPromise) playPromise.catch(() => {
+        video.muted = true;
+        video.play().catch(()=>{});
+      });
+      openSession(false);
+      startPad();
+    });
+    call.on("close", () => { flog("Chiamata guest chiusa"); closeSession(); });
+    call.on("error", e => { flog("ERRORE chiamata guest: " + errText(e)); closeSession(); });
+  });
+  peer.on("error", e => {
+    flog("ERRORE guest: " + errText(e));
+    closeSession();
+    joinError();
+  });
+  peer.on("disconnected", () => { flog("Guest scollegato dal servizio connessioni: riconnessione"); try{peer.reconnect();}catch(e){ flog("ERRORE riconnessione guest: " + errText(e)); } });
+};
+
+function watchCallIce(mediaCall){
+  const pc = mediaCall && mediaCall.peerConnection;
+  if (!pc || pc.__filideskWatched) return;
+  pc.__filideskWatched = true;
+  pc.addEventListener("iceconnectionstatechange", () => {
+    if (call !== mediaCall) return;
+    if (pc.iceConnectionState === "failed"){
+      try{ pc.restartIce(); }catch(e){}
+    }
+  });
+}
+
+/* ---------- canale dati ---------- */
+function num(v, lo, hi){
+  v = Number(v);
+  if (!Number.isFinite(v)) return lo;
+  return Math.round(Math.min(hi, Math.max(lo, v)));
+}
+function ackInput(){
+  const now = Date.now();
+  if (now - lastInputAckAt > 2000){
+    lastInputAckAt = now;
+    send({t:"input-ok"});
+  }
+}
+function handleHostData(d){
+  if (!d || typeof d !== "object") return;
+  if (d.t === "bye"){ closeSession(); return; }
+  if (d.t === "reset"){ toHelper("R"); return; }
+  if (d.t === "keyframe"){
+    try{
+      const pc = call && call.peerConnection;
+      if (pc) for (const sender of pc.getSenders()){
+        if (sender.track && sender.track.kind === "video" && sender.generateKeyFrame)
+          sender.generateKeyFrame();
+      }
+      tuneSender(pc);
+    }catch(e){}
+    return;
+  }
+  if (d.t === "presence"){
+    guestPresence = {mk:!!d.mk, pad:!!d.pad};
+    renderPerms();
+    return;
+  }
+  if (d.t === "pad" && allowPad && Array.isArray(d.v) && d.v.length >= 7){
+    $("sessionPadDot").className = "dot on";
+    const v = [
+      num(d.v[0],0,65535), num(d.v[1],0,255), num(d.v[2],0,255),
+      num(d.v[3],-32768,32767), num(d.v[4],-32768,32767),
+      num(d.v[5],-32768,32767), num(d.v[6],-32768,32767)
+    ];
+    toHelper("P," + v.join(","));
+    ackInput();
+  }
+  if (d.t === "mouse" && allowMK){
+    toHelper("M," + num(d.x,0,10000) + "," + num(d.y,0,10000) + "," +
+             num(d.b,0,7) + "," + num(d.w,-480,480));
+    ackInput();
+  }
+  if (d.t === "key" && allowMK){
+    toHelper("K," + num(d.k,0,255) + "," + (d.d ? 1 : 0));
+    ackInput();
+  }
+}
+function wireData(){
+  conn.on("data", d => {
+    if (!d || typeof d !== "object") return;
+    if (role === "guest"){
+      if (d.t === "rejected"){ closeSession(); joinError(); }
+      if (d.t === "bye") closeSession();
+      if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); }
+      return;
+    }
+    handleHostData(d);
+  });
+  conn.on("close", () => { if (role) closeSession(); });
+  conn.on("error", e => { if (role && (!e || e.type !== "not-open-yet")) closeSession(); });
+}
+function send(d){ try{ if (conn && conn.open) conn.send(d); }catch(e){} }
+function sendInput(d){ send(d); }
+
+/* ---------- input guest: mouse e tastiera ---------- */
+function videoPoint(e){
+  const v = $("remote"), r = v.getBoundingClientRect();
+  const vw = v.videoWidth || 1920, vh = v.videoHeight || 1080;
+  const scale = Math.min(r.width/vw, r.height/vh);
+  const w = vw*scale, h = vh*scale;
+  const x = (e.clientX - r.left - (r.width-w)/2) / w;
+  const y = (e.clientY - r.top - (r.height-h)/2) / h;
+  return { x:Math.round(Math.min(1,Math.max(0,x))*10000),
+           y:Math.round(Math.min(1,Math.max(0,y))*10000) };
+}
+let mouseQueued = null, mouseRaf = false;
+$("remote").addEventListener("mousemove", e => {
+  if (role !== "guest") return;
+  const p = videoPoint(e);
+  mouseQueued = {t:"mouse", x:p.x, y:p.y, b:e.buttons, w:0};
+  if (!mouseRaf){
+    mouseRaf = true;
+    requestAnimationFrame(()=>{ mouseRaf=false; if (mouseQueued) sendInput(mouseQueued); mouseQueued=null; });
+  }
+});
+for (const ev of ["mousedown","mouseup"]){
+  $("remote").addEventListener(ev, e => {
+    if (role !== "guest") return;
+    e.preventDefault();
+    const p = videoPoint(e);
+    sendInput({t:"mouse", x:p.x, y:p.y, b:e.buttons, w:0});
+  });
+}
+$("remote").addEventListener("contextmenu", e => e.preventDefault());
+$("remote").addEventListener("wheel", e => {
+  if (role !== "guest") return;
+  e.preventDefault();
+  const p = videoPoint(e);
+  sendInput({t:"mouse", x:p.x, y:p.y, b:e.buttons, w:Math.round(-e.deltaY)});
+}, {passive:false});
+window.addEventListener("keydown", e => {
+  if (role !== "guest" || !$("session").classList.contains("open")) return;
+  if (["Tab","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+  if (!e.repeat) sendInput({t:"key", k:e.keyCode, d:1});
+});
+window.addEventListener("keyup", e => {
+  if (role !== "guest" || !$("session").classList.contains("open")) return;
+  sendInput({t:"key", k:e.keyCode, d:0});
+});
+
+/* ---------- input guest: controller ---------- */
+const PAD_FLAGS = {0:0x1000,1:0x2000,2:0x4000,3:0x8000,4:0x0100,5:0x0200,
+                   8:0x0020,9:0x0010,10:0x0040,11:0x0080,
+                   12:0x0001,13:0x0002,14:0x0004,15:0x0008,16:0x0400};
+function axis(v){
+  const dz = 0.08;
+  if (Math.abs(v) < dz) return 0;
+  const s = Math.sign(v) * (Math.abs(v)-dz) / (1-dz);
+  return Math.round(Math.max(-1,Math.min(1,s)) * 32767);
+}
+function readPad(){
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) if (p && p.connected) return p;
+  return null;
+}
+function sendPresence(force){
+  if (role !== "guest" || !conn || !conn.open) return;
+  const mk = !!(window.matchMedia && window.matchMedia("(pointer:fine)").matches);
+  const pad = !!readPad();
+  const key = (mk ? "1" : "0") + (pad ? "1" : "0");
+  if (!force && key === lastPresenceSent) return;
+  lastPresenceSent = key;
+  send({t:"presence", mk:mk, pad:pad});
+}
+function refreshPadLabel(){
+  const p = readPad();
+  if (role === "guest" && $("session").classList.contains("open"))
+    $("sessionPadDot").className = "dot" + (p ? " on" : "");
+  sendPresence(false);
+}
+window.addEventListener("gamepadconnected", refreshPadLabel);
+window.addEventListener("gamepaddisconnected", refreshPadLabel);
+function startPad(){
+  clearInterval(padTimer);
+  let tick = 0;
+  padTimer = setInterval(() => {
+    if ((tick++ % 30) === 0) refreshPadLabel();
+    const p = readPad();
+    if (!p) return;
+    let mask = 0;
+    p.buttons.forEach((b,i)=>{ if (b.pressed && PAD_FLAGS[i]) mask |= PAD_FLAGS[i]; });
+    const lt = Math.round((p.buttons[6] ? p.buttons[6].value : 0) * 255);
+    const rt = Math.round((p.buttons[7] ? p.buttons[7].value : 0) * 255);
+    const v = [mask, lt, rt,
+               axis(p.axes[0]||0), -axis(p.axes[1]||0),
+               axis(p.axes[2]||0), -axis(p.axes[3]||0)];
+    const key = v.join(",");
+    const now = performance.now();
+    if (key !== lastPadSent || now - lastPadAt > 250){
+      lastPadSent = key; lastPadAt = now;
+      sendInput({t:"pad", v:v});
+    }
+  }, 16);
+}
+
+/* ---------- pulsanti sessione ---------- */
+$("endBtn").onclick = () => closeSession();
+$("endHostBtn").onclick = () => closeSession();
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("hostPage").classList.contains("open")) e.preventDefault();
+});
+$("fsBtn").onclick = () => {
+  const el = $("session");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+};
+window.addEventListener("blur", () => {
+  if (role === "guest" && $("session").classList.contains("open")) send({t:"reset"});
+});
+window.addEventListener("beforeunload", () => { try{ if (conn && conn.open) conn.send({t:"bye"}); }catch(e){} });
+
+pingHelper();
+refreshPadLabel();
+startHost();
+setInterval(()=>{ if (!role) { pingHelper(); refreshPadLabel(); } }, 5000);
+</script>
+</body>
+</html>

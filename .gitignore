@@ -1,0 +1,7 @@
+publish/
+Releases/
+windows/bin/
+windows/obj/
+windows/lib/*.dll
+windows/app.ico
+*.log

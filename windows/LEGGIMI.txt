@@ -1,0 +1,79 @@
+FILIDESK - APP WINDOWS
+=========================
+
+FILIDESK.exe e' l'app gia' compilata per Windows 10/11 a 64 bit.
+Estrai tutta la cartella e avvia FILIDESK.exe: le tre DLL Microsoft
+WebView2 accanto all'eseguibile devono restare nella stessa cartella.
+Niente installazione, niente helper separato, niente Electron.
+
+COSA FA
+-------
+- Connessione remota via codice di 9 cifre, accettazione manuale.
+- Schermo massimo 1920x1080 a 60 Hz, priorita' alla fluidita'.
+- Limite massimo 40 Mbps sul video; valori reali mostrati in sessione.
+- Mouse, tastiera e controller remoto integrati nell'eseguibile.
+- Audio di sistema del computer host trasmesso in stereo, con
+  Discord completamente escluso: voci, clip e suoni Discord non
+  entrano nella sessione. Gioco e altri programmi si sentono.
+- Nient'altro: niente account, chat, file o impostazioni.
+
+COME SI USA
+-----------
+Computer da controllare: apri FILIDESK.exe, e' gia' sempre
+disponibile con il codice mostrato sotto QUESTO COMPUTER.
+Quando l'altro computer entra si apre una pagina dedicata con due
+interruttori, tastiera+mouse e controller: il pallino verde indica
+che quel dispositivo e' rilevato sull'altro computer. La X rossa
+rifiuta l'ingresso; la spunta verde accetta. Spegni un interruttore
+per vietare quel controllo, poi premi la spunta verde e scegli
+lo schermo da condividere. L'audio parte da solo, senza spunte.
+In sessione la pagina resta aperta con gli interruttori modificabili e il tasto TERMINA SESSIONE.
+Computer che controlla: apri FILIDESK.exe, collega il controller se
+vuoi usarlo, inserisci il codice e premi "Connetti".
+Discord muto nella sessione: FILIDESK cattura l'audio del computer
+host escludendo l'intero albero dei processi Discord. Chi entra
+non risente la propria voce e non sente clip o suoni Discord dal
+computer host; li sente solo direttamente da Discord. Audio del
+gioco e degli altri programmi viene trasmesso normalmente.
+Serve Windows 10 build 20348 o successivo, oppure Windows 11.
+Se la cattura audio non e' disponibile, la sessione parte comunque
+senza audio invece di far passare Discord.
+
+REQUISITI E NOTE
+----------------
+- Runtime Microsoft Edge WebView2: gia' presente su Windows 11 e su
+  Windows 10 aggiornati con Edge. Se manca, l'app lo segnala.
+- L'eseguibile non e' firmato con un certificato commerciale: Windows
+  SmartScreen puo' ancora mostrare "Autore sconosciuto" finche' il file
+  non accumula reputazione. In quel caso: "Ulteriori informazioni" ->
+  "Esegui comunque". La struttura e' quella standard dei programmi
+  Windows (DLL visibili accanto all'exe, nome, versione e manifest),
+  senza estrazioni in Temp ne' librerie nascoste nell'eseguibile.
+- Controller virtuale Xbox: Windows richiede una tantum il driver
+  ViGEmBus (versione finale 1.22.0, github.com/nefarius/ViGEmBus) e
+  il file ViGEmClient.dll (github.com/nefarius/ViGEmClient) copiato
+  accanto a FILIDESK.exe. Senza, il controller viene trasmesso e
+  rilevato, ma i giochi non lo vedono come pad fisico. Mouse e
+  tastiera funzionano comunque.
+- Serve internet per lo scambio del codice; il video viaggia diretto
+  tra i due computer. Con NAT molto restrittivi la connessione
+  diretta puo' fallire (nessun server TURN).
+- Codice stabile legato al PC host: resta lo stesso a ogni avvio e
+  dopo ogni sessione. Nessuna connessione senza accettazione.
+
+OTTIMIZZAZIONE RISORSE
+----------------------
+Eseguibile nativo .NET Framework (gia' in Windows) da circa 170 KB,
+runtime WebView2 di sistema condiviso invece di un browser impacchettato,
+estensioni e rete in background disattivate, una sola finestra,
+input nativo senza processi helper, priorita' processo sopra la norma
+e garbage collector a bassa latenza.
+
+- Se qualcosa non funziona, nella stessa cartella dell exe trovi
+  FILIDESK.log con errori ed eventi di connessione da inviare
+  per la diagnosi.
+
+- Aggiornamenti automatici Velopack da GitHub Releases: funzionano
+  nella copia installata con FILIDESK-Setup.exe. All avvio, se c e una
+  nuova versione compare il popup Aggiorna ora; altrimenti viene
+  mostrato che FILIDESK e aggiornata.
