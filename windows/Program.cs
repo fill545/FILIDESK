@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Velopack;
+using Velopack.Windows;
 
 internal static class FiliLog
 {
@@ -58,7 +59,10 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnAfterInstallFastCallback(v => CreateDesktopShortcut())
+            .OnAfterUpdateFastCallback(v => CreateDesktopShortcut())
+            .Run();
 
         bool created;
         using (Mutex mutex = new Mutex(true, "FiliDeskApp", out created))
@@ -86,6 +90,16 @@ internal static class Program
             Application.SetCompatibleTextRenderingDefault(false);
             Run();
         }
+    }
+
+    private static void CreateDesktopShortcut()
+    {
+        try
+        {
+            new Shortcuts().CreateShortcutForThisExe(
+                ShortcutLocation.Desktop | ShortcutLocation.StartMenuRoot);
+        }
+        catch (Exception) { }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -25,6 +25,6 @@ try {
     Write-Host "Nessuna release precedente: primo pacchetto completo."
 }
 vpk pack --packId FILIDESK --packVersion $Version --packDir ..\publish `
-    --mainExe FILIDESK.exe --packTitle FILIDESK --icon app.ico
+    --mainExe FILIDESK.exe --packTitle FILIDESK --icon app.ico --shortcuts Desktop,StartMenuRoot
 vpk upload github --repoUrl $RepoUrl --token $GitHubToken --publish `
     --releaseName "FILIDESK $Version" --tag "v$Version"

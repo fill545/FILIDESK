@@ -42,17 +42,29 @@
   .connect{width:100%;margin-top:16px;border:0;background:#0f62fe;color:#fff;border-radius:16px;padding:19px;font-size:19px;font-weight:750;letter-spacing:.14em;transition:background .15s}
   .connect:hover{background:#0b53d6}
   .connect:disabled{opacity:.45;cursor:default}
-  #session{display:none;position:fixed;inset:0;background:#05080d;z-index:20}
+  #session{display:none;position:fixed;inset:0;background:#f2f5f9;z-index:20}
   #session.open{display:block}
-  .bar{height:56px;background:#0b1220;color:#e5edf7;display:flex;align-items:center;gap:14px;padding:0 16px}
-  .stats{color:#9fb2c8;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar{height:68px;background:#fff;color:#0b1220;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid #e1e8f0}
+  .session-brand{display:flex;align-items:center;gap:11px;flex:none}
+  .session-brand .mark{width:34px;height:34px;border-radius:10px;background:#0b1220;display:grid;place-items:center}
+  .session-brand .mark svg{width:19px;height:19px}
+  .session-brand .name{font-size:16px;font-weight:800;letter-spacing:.2em;color:#0b1220}
+  .session-brand .name span{color:#0f62fe}
+  .stats{color:#5b6b7f;background:#f2f5f9;border:1px solid #e1e8f0;border-radius:999px;padding:9px 15px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sp{flex:1}
-  .iconbtn{width:40px;height:40px;border-radius:11px;border:1px solid #263650;background:#111c2e;color:#e5edf7;display:grid;place-items:center}
-  .iconbtn:hover{background:#1a2942}
-  .iconbtn.danger{background:#d92d20;border-color:#d92d20;color:#fff}
+  .pad-state{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid #dfe6ee;background:#f8fafc;color:#12325e;display:grid;place-items:center;flex:none}
+  .pad-state svg{width:27px;height:20px}
+  .pad-state .dot{position:absolute;top:7px;right:7px;width:9px;height:9px}
+  .iconbtn{width:46px;height:46px;border-radius:14px;border:1px solid #d5dee9;background:#fff;color:#12325e;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s;flex:none}
+  .iconbtn:hover{background:#eef4ff;border-color:#b9d2ff;color:#0f62fe}
+  .iconbtn.danger{width:auto;height:46px;padding:0 18px;border-radius:14px;background:#d92d20;border-color:#d92d20;color:#fff;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;letter-spacing:.12em}
+  .iconbtn.danger:hover{background:#b42318;border-color:#b42318;color:#fff}
   .iconbtn svg{width:20px;height:20px}
-  #stage{position:absolute;inset:56px 0 0 0;display:grid;place-items:center}
-  #remote{width:100%;height:100%;object-fit:contain;background:#000;cursor:crosshair}
+  #stage{position:absolute;inset:68px 0 0 0;display:grid;place-items:center;padding:18px;background:#e9eef5}
+  #remote{width:100%;height:100%;object-fit:contain;background:#0b1220;border:1px solid #d5dee9;border-radius:18px;cursor:crosshair}
+  #session:fullscreen .bar{display:none}
+  #session:fullscreen #stage{inset:0;padding:0;background:#000}
+  #session:fullscreen #remote{border:0;border-radius:0}
 
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .tile{position:relative;border:1px solid #dfe6ee;background:#f8fafc;border-radius:18px;padding:24px 12px 20px;display:flex;flex-direction:column;align-items:center;gap:18px;color:#12325e}
@@ -84,7 +96,10 @@
     .panel.right{border-left:0;border-top:1px solid #e1e8f0}
     .code{font-size:42px}
     input.codein{font-size:30px}
-    .stats{display:none}
+    .session-brand .name{display:none}
+    .stats{font-size:12px;padding:7px 10px}
+    .iconbtn.danger{padding:0 12px}
+    #stage{padding:10px}
   }
 </style>
 </head>
@@ -115,14 +130,22 @@
 
 <section id="session">
   <div class="bar">
+    <div class="session-brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h11v3.4H10.6v3.1h6.2v3.4h-6.2V20H7V4Z" fill="#fff"/><circle cx="18.6" cy="18.4" r="1.9" fill="#0f62fe"/></svg></div>
+      <div class="name">FILI<span>DESK</span></div>
+    </div>
     <span class="stats" id="stats"></span>
     <span class="sp"></span>
-    <span class="dot" id="sessionPadDot"></span>
+    <span class="pad-state" aria-label="Controller">
+      <svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h28a10 10 0 0 1 9.6 7.2l3.4 13A7 7 0 0 1 47.4 36l-8-7H24.6l-8 7A7 7 0 0 1 5 28.2l3.4-13A10 10 0 0 1 18 8Z"/><path d="M17 17v10M12 22h10"/><circle cx="43" cy="18" r="2" fill="currentColor"/><circle cx="49" cy="24" r="2" fill="currentColor"/></svg>
+      <span class="dot" id="sessionPadDot"></span>
+    </span>
     <button class="iconbtn" id="fsBtn" aria-label="Schermo intero">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     </button>
     <button class="iconbtn danger" id="endBtn" aria-label="Disconnetti">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
+      TERMINA
     </button>
   </div>
   <div id="stage">
