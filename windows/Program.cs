@@ -86,6 +86,7 @@ internal static class Program
             catch (Exception) { }
             try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; }
             catch (Exception) { }
+            UpdateService.BeginCheck();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Run();

@@ -8,6 +8,28 @@ using Velopack.Sources;
 internal static class UpdateService
 {
     private static bool checking;
+    private static Task<UpdateInfo> pendingCheck;
+    private static UpdateManager pendingManager;
+
+    public static void BeginCheck()
+    {
+        try
+        {
+            if (pendingCheck != null) return;
+            if (UpdateConfig.GitHubRepositoryUrl.Contains("OWNER/REPO")) return;
+            pendingManager = new UpdateManager(
+                new GithubSource(UpdateConfig.GitHubRepositoryUrl, null, false));
+            if (!pendingManager.IsInstalled) { pendingManager = null; return; }
+            FiliLog.Write("[UPDATE] Controllo aggiornamenti su GitHub Releases");
+            pendingCheck = pendingManager.CheckForUpdatesAsync();
+        }
+        catch (Exception ex)
+        {
+            FiliLog.Write("[ERRORE] Avvio controllo aggiornamenti: " + ex.GetType().Name + " " + ex.Message);
+            pendingCheck = null;
+            pendingManager = null;
+        }
+    }
 
     public static async Task CheckOnStartupAsync(Form owner, Action beforeRestart)
     {
@@ -21,17 +43,14 @@ internal static class UpdateService
                 return;
             }
 
-            UpdateManager manager = new UpdateManager(
-                new GithubSource(UpdateConfig.GitHubRepositoryUrl, null, false));
-
-            if (!manager.IsInstalled)
+            BeginCheck();
+            if (pendingManager == null || pendingCheck == null)
             {
                 FiliLog.Write("[UPDATE] Copia non installata con Velopack: controllo saltato");
                 return;
             }
-
-            FiliLog.Write("[UPDATE] Controllo aggiornamenti su GitHub Releases");
-            UpdateInfo update = await manager.CheckForUpdatesAsync();
+            UpdateManager manager = pendingManager;
+            UpdateInfo update = await pendingCheck;
             if (update == null)
             {
                 FiliLog.Write("[UPDATE] Nessun aggiornamento disponibile");
