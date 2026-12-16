@@ -908,14 +908,19 @@ $("acceptBtn").onclick = async () => {
   try{
     localStream = await navigator.mediaDevices.getDisplayMedia({
       video:{ width:{ideal:1920,max:1920}, height:{ideal:1080,max:1080},
-              frameRate:{min:30,ideal:60,max:60}, cursor:"always", displaySurface:"monitor" },
+              frameRate:{ideal:60,max:60}, cursor:"always" },
       audio:false
     });
-  }catch(e){
-    flog("ERRORE condivisione schermo: " + errText(e));
-    try{ conn.send({t:"rejected"}); }catch(_){}
-    closeSession();
-    return;
+  }catch(e1){
+    flog("Prima richiesta schermo fallita (" + errText(e1) + "): riprovo semplice");
+    try{
+      localStream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+    }catch(e){
+      flog("ERRORE condivisione schermo: " + errText(e));
+      try{ conn.send({t:"rejected"}); }catch(_){}
+      closeSession();
+      return;
+    }
   }
   flog("Schermo host acquisito");
   const track = localStream.getVideoTracks()[0];
@@ -937,8 +942,8 @@ $("acceptBtn").onclick = async () => {
   setTimeout(()=>tuneSender(call && call.peerConnection), 800);
   setTimeout(()=>tuneSender(call && call.peerConnection), 2500);
   watchCallIce(call);
-  call.on("close", () => closeSession());
-  call.on("error", e => { flog("ERRORE chiamata host: " + errText(e)); closeSession(); });
+  call.on("close", () => { flog("Chiamata host chiusa"); setTimeout(() => { if (role === "host") closeSession(); }, 3000); });
+  call.on("error", e => { flog("ERRORE chiamata host: " + errText(e)); });
   flog("Chiamata video host avviata");
   openSession(true);
   renderPerms();
@@ -1000,8 +1005,8 @@ $("joinBtn").onclick = () => {
       openSession(false);
       startPad();
     });
-    call.on("close", () => { flog("Chiamata guest chiusa"); closeSession(); });
-    call.on("error", e => { flog("ERRORE chiamata guest: " + errText(e)); closeSession(); });
+    call.on("close", () => { flog("Chiamata guest chiusa"); if ($("session").classList.contains("open")) closeSession(); });
+    call.on("error", e => { flog("ERRORE chiamata guest: " + errText(e)); });
   });
   peer.on("error", e => {
     if (role !== "guest") return;
@@ -1019,6 +1024,7 @@ function watchCallIce(mediaCall){
   pc.__filideskWatched = true;
   pc.addEventListener("iceconnectionstatechange", () => {
     if (call !== mediaCall) return;
+    flog("Stato connessione video: " + pc.iceConnectionState);
     if (pc.iceConnectionState === "failed"){
       try{ pc.restartIce(); }catch(e){}
     }
