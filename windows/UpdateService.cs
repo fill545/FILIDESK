@@ -35,12 +35,6 @@ internal static class UpdateService
             if (update == null)
             {
                 FiliLog.Write("[UPDATE] Nessun aggiornamento disponibile");
-                using (UpdateDialog dialog = new UpdateDialog(
-                    System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3)))
-                {
-                    dialog.ShowUpdated();
-                    dialog.ShowDialog(owner);
-                }
                 return;
             }
 
