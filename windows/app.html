@@ -101,6 +101,72 @@
     .iconbtn.danger{padding:0 12px}
     #stage{padding:10px}
   }
+
+  /* design system */
+  :root{--navy:#0b1220;--blue:#0f62fe;--ink:#12325e;--grey:#5b6b7f;--line:#e1e8f0;--soft:#f2f5f9;--green:#12b76a;--red:#d92d20;--spring:cubic-bezier(.34,1.45,.4,1);--ease:cubic-bezier(.25,.8,.25,1)}
+  body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  button{-webkit-tap-highlight-color:transparent}
+  button:focus-visible,input:focus-visible{outline:3px solid rgba(15,98,254,.35);outline-offset:3px}
+  .brand{top:28px;left:32px;animation:rise .55s var(--ease) both}
+  .brand .mark{border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  .panel{padding:48px}
+  .box{animation:rise .6s var(--ease) both}
+  .panel.right .box{animation-delay:.06s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .label{font-size:13px;letter-spacing:.24em;margin-bottom:38px}
+  .dot{transition:background .3s var(--ease),box-shadow .3s var(--ease)}
+  .dot.on{box-shadow:0 0 0 5px rgba(18,183,106,.14)}
+  .dot.wait{animation:pulse 1.6s var(--ease) infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(247,144,9,.28)}50%{box-shadow:0 0 0 7px rgba(247,144,9,0)}}
+  .code{font-size:58px;letter-spacing:.045em;font-variant-numeric:tabular-nums}
+  .copy,.connect,.iconbtn,.accept,.reject,.terminate,.switch{position:relative;overflow:hidden;transition:transform .38s var(--spring),background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),box-shadow .25s var(--ease)}
+  .copy::before,.connect::before,.iconbtn::before,.accept::before,.reject::before,.terminate::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.5),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .25s var(--ease);pointer-events:none}
+  .copy:hover::before,.connect:hover::before,.iconbtn:hover::before,.accept:hover::before,.reject:hover::before,.terminate:hover::before{opacity:.55}
+  .copy:active,.connect:active,.iconbtn:active,.accept:active,.reject:active,.terminate:active{transform:scale(.955)}
+  .copy{width:54px;height:54px;margin-top:34px;box-shadow:0 1px 2px rgba(11,18,32,.05)}
+  .copy:hover{transform:translateY(-1px) scale(1.03)}
+  .copy.copied{transform:scale(1.06)}
+  input.codein{border-radius:18px;padding:20px 12px;box-shadow:inset 0 1px 2px rgba(11,18,32,.04);transition:border-color .2s var(--ease),box-shadow .25s var(--ease),transform .38s var(--spring)}
+  input.codein:focus{box-shadow:0 0 0 5px rgba(15,98,254,.13);transform:scale(1.012)}
+  .connect{border-radius:18px;padding:20px;box-shadow:0 10px 24px rgba(15,98,254,.22)}
+  .connect:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(15,98,254,.26)}
+  .connect:disabled{box-shadow:none;transform:none}
+  /* guest: floating control layer over content */
+  #session{background:#e9eef5}
+  .bar{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));height:62px;border:1px solid rgba(255,255,255,.65);border-radius:20px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 14px 38px rgba(11,18,32,.14),inset 0 1px 0 rgba(255,255,255,.8);padding:0 12px 0 18px;z-index:3;animation:barIn .55s var(--spring) both}
+  @keyframes barIn{from{opacity:0;transform:translate(-50%,-16px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+  #stage{inset:0;padding:90px 18px 18px}
+  #remote{border-radius:20px;box-shadow:0 18px 44px rgba(11,18,32,.16)}
+  .stats{background:rgba(242,245,249,.82)}
+  .device-state{border-radius:15px;background:rgba(248,250,252,.85);transition:transform .38s var(--spring),border-color .2s var(--ease)}
+  .device-state:hover{transform:translateY(-1px)}
+  .iconbtn{border-radius:15px;background:rgba(255,255,255,.88)}
+  .iconbtn:hover{transform:translateY(-1px)}
+  .iconbtn.danger{border-radius:15px;box-shadow:0 8px 20px rgba(217,45,32,.24)}
+  /* host page */
+  #hostPage{background:#eef2f7}
+  .sheet{border-radius:26px;padding:38px;box-shadow:0 24px 60px rgba(11,18,32,.12);animation:sheetIn .55s var(--spring) both}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+  .avatar{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .avatar::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid rgba(15,98,254,.22);animation:ring 1.8s var(--ease) infinite}
+  @keyframes ring{0%{transform:scale(.92);opacity:.9}70%,100%{transform:scale(1.12);opacity:0}}
+  .tile{border-radius:20px;transition:opacity .3s var(--ease),transform .38s var(--spring),border-color .2s var(--ease)}
+  .tile:hover{transform:translateY(-2px);border-color:#cfdbe8}
+  .tile .presence{transition:background .3s var(--ease),box-shadow .3s var(--ease)}
+  .tile .presence.on{box-shadow:0 0 0 5px rgba(18,183,106,.14)}
+  .switch{width:54px;height:32px;box-shadow:inset 0 1px 3px rgba(11,18,32,.16)}
+  .switch::after{top:3px;left:3px;width:26px;height:26px;box-shadow:0 2px 7px rgba(11,18,32,.22);transition:left .42s var(--spring),width .25s var(--ease)}
+  .switch:active::after{width:32px}
+  .tile:not(.off) .switch::after{left:25px}
+  .tile:not(.off) .switch:active::after{left:19px}
+  .tile.off .switch::after{left:3px}
+  .accept{border-radius:17px;box-shadow:0 10px 24px rgba(18,183,106,.24)}
+  .accept:hover{transform:translateY(-1px)}
+  .reject{border-radius:17px}
+  .reject:hover{transform:translateY(-1px)}
+  .terminate{border-radius:17px;box-shadow:0 10px 24px rgba(217,45,32,.22)}
+  .terminate:hover{transform:translateY(-1px)}
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -1068,6 +1134,15 @@ pingHelper();
 refreshPadLabel();
 startHost();
 setInterval(()=>{ if (!role) { pingHelper(); refreshPadLabel(); } }, 5000);
+
+/* specular highlight follows pointer on controls */
+document.querySelectorAll(".copy,.connect,.iconbtn,.accept,.reject,.terminate").forEach(el=>{
+  el.addEventListener("pointermove",e=>{
+    const r=el.getBoundingClientRect();
+    el.style.setProperty("--mx",((e.clientX-r.left)/r.width*100)+"%");
+    el.style.setProperty("--my",((e.clientY-r.top)/r.height*100)+"%");
+  });
+});
 </script>
 </body>
 </html>
