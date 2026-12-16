@@ -219,6 +219,14 @@
   .device-state{width:68px}
   .device-state svg{transform:translateX(-8px)}
   .device-state .dot{top:50%;right:11px;bottom:auto;transform:translateY(-50%)}
+
+  /* live dots + no white hover sheen */
+  .copy::before,.connect::before,.iconbtn::before,.accept::before,.reject::before,.terminate::before{display:none}
+  .dot.on,.tile .presence.on{animation:livePulse 1.8s var(--ease) infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(18,183,106,.38);transform:scale(1)}55%{box-shadow:0 0 0 7px rgba(18,183,106,0);transform:scale(1.14)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0);transform:scale(1)}}
+  .device-state .dot{transform:translateY(-50%)}
+  .device-state .dot.on{animation:livePulseGuest 1.8s var(--ease) infinite}
+  @keyframes livePulseGuest{0%{box-shadow:0 0 0 0 rgba(18,183,106,.38);transform:translateY(-50%) scale(1)}55%{box-shadow:0 0 0 7px rgba(18,183,106,0);transform:translateY(-50%) scale(1.14)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0);transform:translateY(-50%) scale(1)}}
 </style>
 </head>
 <body>
@@ -1040,7 +1048,7 @@ function wireData(){
     if (role === "guest"){
       if (d.t === "rejected"){ closeSession(); joinError(); }
       if (d.t === "bye") closeSession();
-      if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); }
+      if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); $("sessionInputDot").className = "dot on"; }
       return;
     }
     handleHostData(d);
@@ -1179,7 +1187,12 @@ refreshPadLabel();
 startHost();
 setInterval(()=>{ if (!role) { pingHelper(); refreshPadLabel(); } }, 5000);
 
-/* specular highlight follows pointer on controls */
+/* input dot expiry, checked in real time */
+setInterval(()=>{
+  if (role === "guest" && inputOkAt && Date.now() - inputOkAt >= 4000)
+    $("sessionInputDot").className = "dot";
+}, 400);
+
 document.querySelectorAll(".copy,.connect,.iconbtn,.accept,.reject,.terminate").forEach(el=>{
   el.addEventListener("pointermove",e=>{
     const r=el.getBoundingClientRect();

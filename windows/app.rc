@@ -17,12 +17,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Filippo Girolami"
             VALUE "FileDescription", "FILIDESK - connessione remota via codice"
-            VALUE "FileVersion", "1.7.9.0"
+            VALUE "FileVersion", "1.8.0.0"
             VALUE "InternalName", "FiliDesk"
             VALUE "LegalCopyright", "Copyright © 2026 Filippo Girolami"
             VALUE "OriginalFilename", "FiliDesk.exe"
             VALUE "ProductName", "FILIDESK"
-            VALUE "ProductVersion", "1.7.9.0"
+            VALUE "ProductVersion", "1.8.0.0"
         END
     END
     BLOCK "VarFileInfo"
