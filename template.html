@@ -666,8 +666,11 @@ function openSession(asHost){
   clearInterval(statsTimer);
   statsTimer = setInterval(updateStats, 1000);
 }
+let lastCloseAt = 0;
 function closeSession(message){
   if (closingSession) return;
+  if (!role && !conn && !peer && Date.now() - lastCloseAt < 5000) return;
+  lastCloseAt = Date.now();
   closingSession = true;
   clearInterval(statsTimer); clearInterval(padTimer);
   clearTimeout(joinTimer); clearTimeout(pendingTimer);
@@ -709,7 +712,7 @@ function closeSession(message){
       $("copyBtn").disabled = false;
     }
     if (hostPeer.disconnected){ try{ hostPeer.reconnect(); }catch(e){} }
-  } else {
+  } else if (!hostPeer || hostPeer.destroyed) {
     hostPeer = null;
     setTimeout(startHost, 1200);
   }
@@ -822,7 +825,7 @@ async function startHost(){
     try{ hp.destroy(); }catch(_){}
     if (hostPeer === hp) hostPeer = null;
     clearTimeout(hostRetry);
-    hostRetry = setTimeout(startHost, 3000);
+    hostRetry = setTimeout(startHost, e && e.type === "unavailable-id" ? 8000 : 3000);
   });
   hp.on("disconnected", () => { flog("Host scollegato dal servizio connessioni: riconnessione"); try{ hp.reconnect(); }catch(e){ flog("ERRORE riconnessione host: " + errText(e)); } });
   hp.on("close", () => {
