@@ -1057,7 +1057,7 @@ function wireData(){
   conn.on("data", d => {
     if (!d || typeof d !== "object") return;
     if (role === "guest"){
-      if (d.t === "rejected"){ closeSession(); joinError(); }
+      if (d.t === "rejected"){ flog("Richiesta rifiutata dall host"); closeSession(); joinError(); }
       if (d.t === "bye") closeSession();
       if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); $("sessionInputDot").className = "dot on"; }
       return;
@@ -1068,6 +1068,17 @@ function wireData(){
     if (!role) return;
     const wasOpen = $("session").classList.contains("open") || $("hostPage").classList.contains("open");
     flog("Canale dati chiuso" + (wasOpen ? "" : " prima dell accettazione"));
+    if (!wasOpen && role === "guest"){
+      flog("Attendo eventuale chiamata video per 8 secondi");
+      setTimeout(() => {
+        if (role === "guest" && !$("session").classList.contains("open")){
+          flog("Nessuna chiamata video ricevuta: chiudo");
+          closeSession();
+          joinError();
+        }
+      }, 8000);
+      return;
+    }
     closeSession();
     if (!wasOpen) joinError();
   });
