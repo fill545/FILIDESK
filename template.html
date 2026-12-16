@@ -201,6 +201,13 @@
   #home{align-items:center}
   .panel{height:min(540px,calc(100vh - 150px))}
   @media(max-width:760px){.panel{height:auto}}
+
+  .device-state .dot{top:auto;right:5px;bottom:5px;width:10px;height:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(11,18,32,.18)}
+  .device-state .dot.on{box-shadow:0 0 0 3px rgba(18,183,106,.16),0 1px 4px rgba(11,18,32,.18)}
+  .tile .presence{border:2px solid #fff;box-shadow:0 1px 4px rgba(11,18,32,.14)}
+
+  .device-state svg{width:25px;height:17px;transform:translateY(-4px)}
+  .device-state .dot{right:4px;bottom:4px}
 </style>
 </head>
 <body>
