@@ -128,28 +128,29 @@ internal sealed class UpdateDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(440, 300);
+        ClientSize = new Size(460, 332);
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10F);
-        Region = RoundedRegion(ClientRectangle, 22);
+        Region = RoundedRegion(ClientRectangle, 30);
 
-        Panel header = new Panel { Bounds = new Rectangle(0, 0, 440, 74), BackColor = Color.White };
+        Panel header = new Panel { Bounds = new Rectangle(0, 0, 460, 86), BackColor = Color.White };
         header.Paint += delegate(object sender, PaintEventArgs e)
         {
-            using (Pen pen = new Pen(Border))
-                e.Graphics.DrawLine(pen, 0, 73, 440, 73);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (SolidBrush well = new SolidBrush(Light))
+            using (System.Drawing.Drawing2D.GraphicsPath pill = RoundedPath(new Rectangle(28, 24, 158, 44), 22))
+                e.Graphics.FillPath(well, pill);
             using (SolidBrush navy = new SolidBrush(Navy))
-            using (System.Drawing.Drawing2D.GraphicsPath mark = RoundedPath(new Rectangle(28, 19, 36, 36), 10))
-                e.Graphics.FillPath(navy, mark);
-            using (Font f = new Font("Segoe UI", 17F, FontStyle.Bold))
+                e.Graphics.FillEllipse(navy, 36, 32, 28, 28);
+            using (Font f = new Font("Segoe UI", 13F, FontStyle.Bold))
             using (SolidBrush white = new SolidBrush(Color.White))
-                e.Graphics.DrawString("F", f, white, 37, 23);
+                e.Graphics.DrawString("F", f, white, 44, 36);
             using (SolidBrush blue = new SolidBrush(Blue))
-                e.Graphics.FillEllipse(blue, 54, 45, 6, 6);
-            using (Font brand = new Font("Segoe UI", 13F, FontStyle.Bold))
+                e.Graphics.FillEllipse(blue, 56, 52, 5, 5);
+            using (Font brand = new Font("Segoe UI", 12F, FontStyle.Bold))
             {
-                e.Graphics.DrawString("FILI", brand, new SolidBrush(Navy), 76, 27);
-                e.Graphics.DrawString("DESK", brand, new SolidBrush(Blue), 118, 27);
+                e.Graphics.DrawString("FILI", brand, new SolidBrush(Navy), 72, 36);
+                e.Graphics.DrawString("DESK", brand, new SolidBrush(Blue), 112, 36);
             }
         };
         header.MouseDown += StartDrag;
@@ -163,17 +164,17 @@ internal sealed class UpdateDialog : Form
             ForeColor = Blue,
             BackColor = Color.FromArgb(238, 244, 255),
             TextAlign = ContentAlignment.MiddleCenter,
-            Bounds = new Rectangle(344, 23, 68, 28)
+            Bounds = new Rectangle(356, 32, 76, 28)
         };
-        versionPill.Region = RoundedRegion(new Rectangle(0, 0, 68, 28), 14);
+        versionPill.Region = RoundedRegion(new Rectangle(0, 0, 76, 28), 14);
 
         title = new Label
         {
             Text = "Nuova versione " + version,
-            Font = new Font("Segoe UI", 20F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 22F, FontStyle.Bold),
             ForeColor = Navy,
             AutoSize = false,
-            Bounds = new Rectangle(28, 96, 384, 40)
+            Bounds = new Rectangle(32, 104, 396, 42)
         };
         message = new Label
         {
@@ -181,26 +182,26 @@ internal sealed class UpdateDialog : Form
             ForeColor = Grey,
             Font = new Font("Segoe UI", 10.5F),
             AutoSize = false,
-            Bounds = new Rectangle(28, 140, 384, 48)
+            Bounds = new Rectangle(32, 150, 396, 50)
         };
 
         progressTrack = new Panel
         {
-            Bounds = new Rectangle(28, 198, 384, 10),
+            Bounds = new Rectangle(32, 212, 396, 12),
             BackColor = Light,
             Visible = false
         };
-        progressTrack.Region = RoundedRegion(new Rectangle(0, 0, 384, 10), 5);
+        progressTrack.Region = RoundedRegion(new Rectangle(0, 0, 396, 12), 6);
         progressFill = new Panel
         {
-            Bounds = new Rectangle(0, 0, 0, 10),
+            Bounds = new Rectangle(0, 0, 0, 12),
             BackColor = Blue
         };
         progressTrack.Controls.Add(progressFill);
 
-        laterButton = MakeButton("Più tardi", new Rectangle(150, 228, 118, 46), Light, Navy, Border);
+        laterButton = MakeButton("Più tardi", new Rectangle(158, 248, 126, 52), Light, Navy, Border);
         laterButton.DialogResult = DialogResult.Cancel;
-        updateButton = MakeButton("Aggiorna ora", new Rectangle(280, 228, 132, 46), Blue, Color.White, Blue);
+        updateButton = MakeButton("Aggiorna ora", new Rectangle(296, 248, 132, 52), Blue, Color.White, Blue);
         updateButton.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         updateButton.Click += delegate
         {
@@ -236,7 +237,7 @@ internal sealed class UpdateDialog : Form
         };
         button.FlatAppearance.BorderColor = border;
         button.FlatAppearance.BorderSize = 1;
-        button.Region = RoundedRegion(new Rectangle(0, 0, bounds.Width, bounds.Height), 14);
+        button.Region = RoundedRegion(new Rectangle(0, 0, bounds.Width, bounds.Height), bounds.Height / 2);
         return button;
     }
 
@@ -285,7 +286,7 @@ internal sealed class UpdateDialog : Form
         if (percent > 100) percent = 100;
         title.Text = "Download aggiornamento";
         message.Text = "Scaricamento in corso: " + percent + "%";
-        progressFill.Width = 384 * percent / 100;
+        progressFill.Width = 396 * percent / 100;
         progressTrack.Visible = true;
         updateButton.Visible = false;
         laterButton.Visible = false;
@@ -305,7 +306,7 @@ internal sealed class UpdateDialog : Form
     {
         title.Text = "Installazione aggiornamento";
         message.Text = "FILIDESK si riavvierà automaticamente.";
-        progressFill.Width = 384;
+        progressFill.Width = 396;
         progressTrack.Visible = true;
     }
 }
