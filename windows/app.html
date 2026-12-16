@@ -227,6 +227,18 @@
   .device-state .dot{transform:translateY(-50%)}
   .device-state .dot.on{animation:livePulseGuest 1.8s var(--ease) infinite}
   @keyframes livePulseGuest{0%{box-shadow:0 0 0 0 rgba(18,183,106,.38);transform:translateY(-50%) scale(1)}55%{box-shadow:0 0 0 7px rgba(18,183,106,0);transform:translateY(-50%) scale(1.14)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0);transform:translateY(-50%) scale(1)}}
+
+  #connecting{display:none;position:fixed;inset:0;z-index:40;place-items:center;padding:20px;background:linear-gradient(160deg,#f7f9fc 0%,#edf1f7 55%,#e7edf5 100%)}
+  #connecting.open{display:grid}
+  .connect-card{background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.9);border-radius:30px;box-shadow:0 24px 60px rgba(11,18,32,.12);padding:46px 44px;width:min(430px,100%);text-align:center;animation:sheetIn .55s var(--spring) both}
+  .connect-ring{width:76px;height:76px;margin:0 auto 28px;border-radius:50%;background:#eef4ff;display:grid;place-items:center;position:relative;color:#0f62fe}
+  .connect-ring::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid rgba(15,98,254,.22);animation:ring 1.8s var(--ease) infinite}
+  .connect-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#0f62fe;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .connect-ring svg{width:34px;height:34px}
+  .connect-title{font-size:22px;font-weight:750;color:#0b1220;margin-bottom:10px}
+  .connect-sub{font-size:15px;color:#5b6b7f;line-height:1.45}
+  .connect-code{margin-top:22px;display:inline-block;padding:10px 18px;border-radius:999px;background:#f2f5f9;box-shadow:inset 0 0 0 1px #e4ebf3;font-weight:700;letter-spacing:.06em;color:#12325e;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -283,6 +295,17 @@
   </div>
 </section>
 
+
+<section id="connecting">
+  <div class="connect-card">
+    <div class="connect-ring">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg>
+    </div>
+    <div class="connect-title" id="connectTitle">Connessione in corso</div>
+    <div class="connect-sub" id="connectSub">Sto raggiungendo l'altro computer…</div>
+    <div class="connect-code" id="connectCode"></div>
+  </div>
+</section>
 <section id="hostPage">
   <div class="sheet">
     <div class="avatar">
@@ -675,6 +698,13 @@ function openSession(asHost){
   statsTimer = setInterval(updateStats, 1000);
 }
 let lastCloseAt = 0;
+function showConnecting(title, sub, code){
+  $("connectTitle").textContent = title;
+  $("connectSub").textContent = sub;
+  if (code) $("connectCode").textContent = fmtCode(code);
+  $("connecting").classList.add("open");
+}
+function hideConnecting(){ $("connecting").classList.remove("open"); }
 function closeSession(message){
   if (closingSession) return;
   if (!role && !conn && !peer && Date.now() - lastCloseAt < 5000) return;
@@ -702,6 +732,7 @@ function closeSession(message){
   $("remote").srcObject = null;
   $("session").classList.remove("open");
   $("hostPage").classList.remove("open");
+  hideConnecting();
   $("home").style.display = "";
   $("myCode").textContent = "--- --- ---"; $("myCode").classList.add("dim");
   $("copyBtn").disabled = true;
@@ -931,6 +962,7 @@ $("joinBtn").onclick = () => {
   const code = $("codeIn").value.replace(/\D/g,"");
   if (code.length !== 9){ joinError(); return; }
   flog("Tentativo connessione al codice finale " + code.slice(6));
+  showConnecting("Connessione in corso", "Sto raggiungendo l'altro computer…", code);
   role = "guest";
   $("joinBtn").disabled = true;
   $("codeIn").classList.remove("error");
@@ -951,7 +983,7 @@ $("joinBtn").onclick = () => {
     flog("Guest registrato sul servizio connessioni: invio richiesta all host");
     conn = peer.connect(PREFIX + code, {reliable:true, metadata:{kind:"control"}});
     wireData();
-    conn.on("open", () => { flog("Canale dati guest aperto: in attesa di accettazione"); sendPresence(true); });
+    conn.on("open", () => { flog("Canale dati guest aperto: in attesa di accettazione"); showConnecting("In attesa di accettazione", "L'altro computer deve premere la spunta verde e scegliere lo schermo.", code); sendPresence(true); });
     conn.on("error", e => flog("ERRORE canale dati guest: " + errText(e)));
   };
   if (peer.open) sendGuestRequest();
@@ -972,6 +1004,7 @@ $("joinBtn").onclick = () => {
         video.muted = true;
         video.play().catch(()=>{});
       });
+      hideConnecting();
       openSession(false);
       startPad();
     });
