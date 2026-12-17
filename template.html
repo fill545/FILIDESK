@@ -426,12 +426,6 @@ function newCode(){
 }
 async function getPersistentCode(){
   if (persistentCode) return persistentCode;
-  if (window.AndroidBridge && AndroidBridge.getCode){
-    try{
-      const c = String(AndroidBridge.getCode() || "").replace(/\D/g,"");
-      if (c.length === 9){ persistentCode = c; return c; }
-    }catch(e){}
-  }
   if (NATIVE){
     const code = await new Promise(resolve => {
       codeReadyResolve = resolve;
@@ -488,12 +482,10 @@ document.querySelectorAll("[data-perm]").forEach(btn => {
 
 /* ---------- helper locale (mouse / tastiera / controller virtuale) ---------- */
 const NATIVE = !!(window.chrome && window.chrome.webview && window.chrome.webview.postMessage);
-const ANDROID = !!window.AndroidBridge;
 function flog(message){
   try{
     const line = "[JS] " + message;
     if (NATIVE) window.chrome.webview.postMessage("LOG:" + line);
-    if (window.AndroidBridge && AndroidBridge.log) AndroidBridge.log(line);
     console.log(line);
   }catch(e){}
 }
@@ -504,7 +496,7 @@ function errText(e){
 window.addEventListener("error", e => flog("ERRORE finestra: " + errText(e.error || e.message)));
 window.addEventListener("unhandledrejection", e => flog("ERRORE promise: " + errText(e.reason)));
 async function pingHelper(){
-  if (NATIVE || window.AndroidBridge){ helperOk = true; return true; }
+  if (NATIVE){ helperOk = true; return true; }
   try{
     const c = new AbortController(); setTimeout(()=>c.abort(), 900);
     const r = await fetch(HELPER + "/ping", {signal:c.signal, cache:"no-store"});
@@ -514,7 +506,6 @@ async function pingHelper(){
 }
 let helperBusy = false, helperQueue = [];
 function toHelper(line){
-  if (window.AndroidBridge && AndroidBridge.input){ AndroidBridge.input(line); return; }
   if (NATIVE){ window.chrome.webview.postMessage(line); return; }
   if (!helperOk) return;
   if (line[0] === "M" || line[0] === "P"){
@@ -765,7 +756,6 @@ function closeSession(message){
   const keepHostPeer = peer && peer === hostPeer;
   try{ if (peer && !keepHostPeer) peer.destroy(); }catch(e){}
   if (localStream) localStream.getTracks().forEach(t => t.stop());
-  if (window.AndroidBridge && AndroidBridge.stopCapture){ try{ AndroidBridge.stopCapture(); }catch(e){} }
   $("remoteImg").style.display = "none";
   $("remote").style.display = "block";
   stopNativeAudio();
@@ -951,16 +941,6 @@ $("acceptBtn").onclick = async () => {
   flog("Richiesta accettata dall host");
   peer = hostPeer;
   wireData();
-  if (window.AndroidBridge && AndroidBridge.startCapture){
-    flog("Avvio cattura schermo telefono");
-    window.__androidFrame = b64 => { if (role === "host") send({t:"frame", d:b64}); };
-    AndroidBridge.startCapture();
-    await pingHelper();
-    send({t:"accepted", helper:true});
-    openSession(true);
-    renderPerms();
-    return;
-  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
     try{ conn.send({t:"rejected"}); }catch(_){}
     closeSession();
@@ -1151,23 +1131,6 @@ function wireData(){
     if (role === "guest"){
       if (d.t === "rejected"){ flog("Richiesta rifiutata dall host"); closeSession(); joinError(); }
       if (d.t === "bye") closeSession();
-      if (d.t === "frame" && d.d){
-        const img = $("remoteImg");
-        img.src = "data:image/jpeg;base64," + d.d;
-        if (img.style.display === "none"){
-          img.style.display = "block";
-          $("remote").style.display = "none";
-          clearTimeout(joinTimer); joinTimer = null;
-          hideConnecting();
-          openSession(false);
-          $("remote").style.display = "none";
-          img.style.display = "block";
-          img.onload = () => { $("stats").textContent = "Telefono · " + img.naturalWidth + "×" + img.naturalHeight; };
-          startPad();
-          flog("Schermo telefono ricevuto");
-        }
-        return;
-      }
       if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); $("sessionInputDot").className = "dot on"; }
       return;
     }
@@ -1232,29 +1195,6 @@ $("remote").addEventListener("wheel", e => {
   const p = videoPoint(e);
   sendInput({t:"mouse", x:p.x, y:p.y, b:e.buttons, w:Math.round(-e.deltaY)});
 }, {passive:false});
-for (const el of [$("remote"), $("remoteImg")].filter(Boolean)){
-  el.addEventListener("touchstart", e => {
-    if (role !== "guest") return;
-    e.preventDefault();
-    const t = e.touches[0];
-    const p = videoPoint(t);
-    sendInput({t:"mouse", x:p.x, y:p.y, b:1, w:0});
-  }, {passive:false});
-  el.addEventListener("touchmove", e => {
-    if (role !== "guest") return;
-    e.preventDefault();
-    const t = e.touches[0];
-    const p = videoPoint(t);
-    sendInput({t:"mouse", x:p.x, y:p.y, b:1, w:0});
-  }, {passive:false});
-  el.addEventListener("touchend", e => {
-    if (role !== "guest") return;
-    e.preventDefault();
-    const t = e.changedTouches[0];
-    const p = videoPoint(t);
-    sendInput({t:"mouse", x:p.x, y:p.y, b:0, w:0});
-  }, {passive:false});
-}
 window.addEventListener("keydown", e => {
   if (role !== "guest" || !$("session").classList.contains("open")) return;
   if (["Tab","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
@@ -1338,35 +1278,6 @@ window.addEventListener("beforeunload", () => { try{ if (conn && conn.open) conn
 
 pingHelper();
 refreshPadLabel();
-if (window.AndroidBridge){
-  try{ document.querySelector(".brand .name").innerHTML += ' <span style="font-size:11px;letter-spacing:0;color:#5b6b7f">v' + AndroidBridge.getVersion() + '</span>'; }catch(e){}
-  document.querySelectorAll(".card-title").forEach(el => {
-    if (el.textContent.includes("QUESTO COMPUTER")) el.innerHTML = el.innerHTML.replace("QUESTO COMPUTER", "QUESTO TELEFONO");
-  });
-}
-async function checkAndroidUpdate(){
-  if (!window.AndroidBridge || !AndroidBridge.getVersion) return;
-  try{
-    const r = await fetch("https://raw.githubusercontent.com/fill545/FILIDESK/main/android-version.txt?t=" + Date.now(), {cache:"no-store"});
-    const latest = (await r.text()).trim();
-    const cur = AndroidBridge.getVersion();
-    const a = latest.split(".").map(Number), b = cur.split(".").map(Number);
-    let newer = false;
-    for (let i=0;i<Math.max(a.length,b.length);i++){
-      if ((a[i]||0) > (b[i]||0)){ newer = true; break; }
-      if ((a[i]||0) < (b[i]||0)) break;
-    }
-    flog("Controllo aggiornamento mobile: installata " + cur + ", disponibile " + latest);
-    if (newer){
-      const bar = document.createElement("button");
-      bar.textContent = "Nuova versione " + latest + " disponibile — Aggiorna ora";
-      bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:60;padding:16px;border:0;border-radius:999px;background:#0f62fe;color:#fff;font:700 15px system-ui;box-shadow:0 14px 34px rgba(15,98,254,.35)";
-      bar.onclick = () => { if (AndroidBridge.openUrl) AndroidBridge.openUrl("https://github.com/fill545/FILIDESK/releases/latest/download/FILIDESK.apk"); };
-      document.body.appendChild(bar);
-    }
-  }catch(e){ flog("ERRORE controllo aggiornamento mobile: " + errText(e)); }
-}
-checkAndroidUpdate();
 startHost();
 setInterval(()=>{ if (!role) { pingHelper(); refreshPadLabel(); } }, 5000);
 
