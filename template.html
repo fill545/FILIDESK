@@ -1126,7 +1126,7 @@ function wireData(){
           openSession(false);
           $("remote").style.display = "none";
           img.style.display = "block";
-          $("stats").textContent = "Telefono";
+          img.onload = () => { $("stats").textContent = "Telefono · " + img.naturalWidth + "×" + img.naturalHeight; };
           startPad();
           flog("Schermo telefono ricevuto");
         }
