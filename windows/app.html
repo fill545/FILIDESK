@@ -258,6 +258,25 @@
     .tile svg{width:48px;height:34px}
     .connect-card{padding:36px 24px}
   }
+
+  @media (max-width:640px){
+    .bar{justify-content:flex-start}
+    .bar .spacer{flex:1}
+    #endBtn{width:46px;padding:0;justify-content:center}
+    #endBtn{font-size:0}
+    #endBtn svg{width:20px;height:20px}
+    #stage{display:flex;align-items:center;justify-content:center}
+    #remote,#remoteImg{width:100%;height:auto;aspect-ratio:16/9;max-height:100%}
+  }
+  @media (max-height:500px) and (orientation:landscape){
+    .bar{top:8px;height:50px;width:calc(100% - 16px);padding:0 8px 0 10px;gap:8px}
+    .session-brand .mark{width:32px;height:32px}
+    .stats{font-size:12px;padding:7px 10px}
+    .device-state{width:52px;height:40px}
+    .iconbtn{height:40px;padding:0 14px}
+    #stage{padding:66px 8px 8px}
+    #remote,#remoteImg{width:100%;height:100%}
+  }
 </style>
 </head>
 <body>
