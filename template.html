@@ -1308,6 +1308,29 @@ if (window.AndroidBridge){
     if (el.textContent.includes("QUESTO COMPUTER")) el.innerHTML = el.innerHTML.replace("QUESTO COMPUTER", "QUESTO TELEFONO");
   });
 }
+async function checkAndroidUpdate(){
+  if (!window.AndroidBridge || !AndroidBridge.getVersion) return;
+  try{
+    const r = await fetch("https://raw.githubusercontent.com/fill545/FILIDESK/main/android-version.txt?t=" + Date.now(), {cache:"no-store"});
+    const latest = (await r.text()).trim();
+    const cur = AndroidBridge.getVersion();
+    const a = latest.split(".").map(Number), b = cur.split(".").map(Number);
+    let newer = false;
+    for (let i=0;i<Math.max(a.length,b.length);i++){
+      if ((a[i]||0) > (b[i]||0)){ newer = true; break; }
+      if ((a[i]||0) < (b[i]||0)) break;
+    }
+    flog("Controllo aggiornamento mobile: installata " + cur + ", disponibile " + latest);
+    if (newer){
+      const bar = document.createElement("button");
+      bar.textContent = "Nuova versione " + latest + " disponibile — Aggiorna ora";
+      bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:60;padding:16px;border:0;border-radius:999px;background:#0f62fe;color:#fff;font:700 15px system-ui;box-shadow:0 14px 34px rgba(15,98,254,.35)";
+      bar.onclick = () => { if (AndroidBridge.openUrl) AndroidBridge.openUrl("https://github.com/fill545/FILIDESK/releases/latest/download/FILIDESK.apk"); };
+      document.body.appendChild(bar);
+    }
+  }catch(e){ flog("ERRORE controllo aggiornamento mobile: " + errText(e)); }
+}
+checkAndroidUpdate();
 startHost();
 setInterval(()=>{ if (!role) { pingHelper(); refreshPadLabel(); } }, 5000);
 
