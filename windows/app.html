@@ -239,6 +239,8 @@
   .connect-title{font-size:22px;font-weight:750;color:#0b1220;margin-bottom:10px}
   .connect-sub{font-size:15px;color:#5b6b7f;line-height:1.45}
   .connect-code{margin-top:22px;display:inline-block;padding:10px 18px;border-radius:999px;background:#f2f5f9;box-shadow:inset 0 0 0 1px #e4ebf3;font-weight:700;letter-spacing:.06em;color:#12325e;font-variant-numeric:tabular-nums}
+  #remoteImg{width:100%;height:100%;object-fit:contain;background:#0b1220;border:1px solid #d5dee9;border-radius:20px;box-shadow:0 18px 44px rgba(11,18,32,.16);cursor:crosshair}
+  #session:fullscreen #remoteImg{border:0;border-radius:0}
 </style>
 </head>
 <body>
@@ -395,6 +397,12 @@ function newCode(){
 }
 async function getPersistentCode(){
   if (persistentCode) return persistentCode;
+  if (window.AndroidBridge && AndroidBridge.getCode){
+    try{
+      const c = String(AndroidBridge.getCode() || "").replace(/\D/g,"");
+      if (c.length === 9){ persistentCode = c; return c; }
+    }catch(e){}
+  }
   if (NATIVE){
     const code = await new Promise(resolve => {
       codeReadyResolve = resolve;
@@ -451,10 +459,12 @@ document.querySelectorAll("[data-perm]").forEach(btn => {
 
 /* ---------- helper locale (mouse / tastiera / controller virtuale) ---------- */
 const NATIVE = !!(window.chrome && window.chrome.webview && window.chrome.webview.postMessage);
+const ANDROID = !!window.AndroidBridge;
 function flog(message){
   try{
     const line = "[JS] " + message;
     if (NATIVE) window.chrome.webview.postMessage("LOG:" + line);
+    if (window.AndroidBridge && AndroidBridge.log) AndroidBridge.log(line);
     console.log(line);
   }catch(e){}
 }
@@ -465,7 +475,7 @@ function errText(e){
 window.addEventListener("error", e => flog("ERRORE finestra: " + errText(e.error || e.message)));
 window.addEventListener("unhandledrejection", e => flog("ERRORE promise: " + errText(e.reason)));
 async function pingHelper(){
-  if (NATIVE){ helperOk = true; return true; }
+  if (NATIVE || window.AndroidBridge){ helperOk = true; return true; }
   try{
     const c = new AbortController(); setTimeout(()=>c.abort(), 900);
     const r = await fetch(HELPER + "/ping", {signal:c.signal, cache:"no-store"});
@@ -475,6 +485,7 @@ async function pingHelper(){
 }
 let helperBusy = false, helperQueue = [];
 function toHelper(line){
+  if (window.AndroidBridge && AndroidBridge.input){ AndroidBridge.input(line); return; }
   if (NATIVE){ window.chrome.webview.postMessage(line); return; }
   if (!helperOk) return;
   if (line[0] === "M" || line[0] === "P"){
@@ -725,6 +736,9 @@ function closeSession(message){
   const keepHostPeer = peer && peer === hostPeer;
   try{ if (peer && !keepHostPeer) peer.destroy(); }catch(e){}
   if (localStream) localStream.getTracks().forEach(t => t.stop());
+  if (window.AndroidBridge && AndroidBridge.stopCapture){ try{ AndroidBridge.stopCapture(); }catch(e){} }
+  $("remoteImg").style.display = "none";
+  $("remote").style.display = "block";
   stopNativeAudio();
   call = conn = inputConn = peer = localStream = pendingConn = null;
   role = null;
@@ -908,6 +922,16 @@ $("acceptBtn").onclick = async () => {
   flog("Richiesta accettata dall host");
   peer = hostPeer;
   wireData();
+  if (window.AndroidBridge && AndroidBridge.startCapture){
+    flog("Avvio cattura schermo telefono");
+    window.__androidFrame = b64 => { if (role === "host") send({t:"frame", d:b64}); };
+    AndroidBridge.startCapture();
+    await pingHelper();
+    send({t:"accepted", helper:true});
+    openSession(true);
+    renderPerms();
+    return;
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
     try{ conn.send({t:"rejected"}); }catch(_){}
     closeSession();
@@ -1098,6 +1122,23 @@ function wireData(){
     if (role === "guest"){
       if (d.t === "rejected"){ flog("Richiesta rifiutata dall host"); closeSession(); joinError(); }
       if (d.t === "bye") closeSession();
+      if (d.t === "frame" && d.d){
+        const img = $("remoteImg");
+        img.src = "data:image/jpeg;base64," + d.d;
+        if (img.style.display === "none"){
+          img.style.display = "block";
+          $("remote").style.display = "none";
+          clearTimeout(joinTimer); joinTimer = null;
+          hideConnecting();
+          openSession(false);
+          $("remote").style.display = "none";
+          img.style.display = "block";
+          $("stats").textContent = "Telefono";
+          startPad();
+          flog("Schermo telefono ricevuto");
+        }
+        return;
+      }
       if (d.t === "input-ok"){ if (!inputOkAt) flog("Input confermato ricevuto dall host"); inputOkAt = Date.now(); $("sessionInputDot").className = "dot on"; }
       return;
     }
@@ -1162,6 +1203,29 @@ $("remote").addEventListener("wheel", e => {
   const p = videoPoint(e);
   sendInput({t:"mouse", x:p.x, y:p.y, b:e.buttons, w:Math.round(-e.deltaY)});
 }, {passive:false});
+for (const el of [$("remote"), $("remoteImg")]){
+  el.addEventListener("touchstart", e => {
+    if (role !== "guest") return;
+    e.preventDefault();
+    const t = e.touches[0];
+    const p = videoPoint(t);
+    sendInput({t:"mouse", x:p.x, y:p.y, b:1, w:0});
+  }, {passive:false});
+  el.addEventListener("touchmove", e => {
+    if (role !== "guest") return;
+    e.preventDefault();
+    const t = e.touches[0];
+    const p = videoPoint(t);
+    sendInput({t:"mouse", x:p.x, y:p.y, b:1, w:0});
+  }, {passive:false});
+  el.addEventListener("touchend", e => {
+    if (role !== "guest") return;
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    const p = videoPoint(t);
+    sendInput({t:"mouse", x:p.x, y:p.y, b:0, w:0});
+  }, {passive:false});
+}
 window.addEventListener("keydown", e => {
   if (role !== "guest" || !$("session").classList.contains("open")) return;
   if (["Tab","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
