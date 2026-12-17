@@ -1303,6 +1303,7 @@ window.addEventListener("beforeunload", () => { try{ if (conn && conn.open) conn
 pingHelper();
 refreshPadLabel();
 if (window.AndroidBridge){
+  try{ document.querySelector(".brand .name").innerHTML += ' <span style="font-size:11px;letter-spacing:0;color:#5b6b7f">v' + AndroidBridge.getVersion() + '</span>'; }catch(e){}
   document.querySelectorAll(".card-title").forEach(el => {
     if (el.textContent.includes("QUESTO COMPUTER")) el.innerHTML = el.innerHTML.replace("QUESTO COMPUTER", "QUESTO TELEFONO");
   });
