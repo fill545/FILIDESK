@@ -1196,7 +1196,7 @@ $("remote").addEventListener("wheel", e => {
   const p = videoPoint(e);
   sendInput({t:"mouse", x:p.x, y:p.y, b:e.buttons, w:Math.round(-e.deltaY)});
 }, {passive:false});
-for (const el of [$("remote"), $("remoteImg")]){
+for (const el of [$("remote"), $("remoteImg")].filter(Boolean)){
   el.addEventListener("touchstart", e => {
     if (role !== "guest") return;
     e.preventDefault();
